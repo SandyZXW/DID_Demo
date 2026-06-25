@@ -1,0 +1,581 @@
+/* =========================================================
+   分布式数字身份钱包（轻量版） - 共享样式
+   配色：白底 + 公安蓝
+   字体策略：仅 2 种字号
+   ========================================================= */
+
+:root {
+  /* 公安蓝系 */
+  --police-blue: #0F3D6E;        /* 主色：深公安蓝 */
+  --police-blue-2: #1B5FB0;      /* 辅助蓝 */
+  --police-blue-soft: #E6F0FA;   /* 浅蓝底 */
+  --police-blue-border: #C9DEF5;
+
+  /* 中性色 */
+  --bg: #FFFFFF;
+  --bg-card: #F5F7FA;
+  --bg-hover: #EEF3F9;
+  --text-1: #1A2233;             /* 主文字 */
+  --text-2: #6B7785;             /* 次要文字 */
+  --divider: #E8ECF1;
+
+  /* 状态色 */
+  --success: #2E7D32;
+  --success-bg: #E8F5E9;
+  --danger: #C62828;
+  --danger-bg: #FDECEC;
+  --warn: #B26A00;
+  --warn-bg: #FFF4E5;
+
+  /* 尺寸 */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --shadow-card: 0 2px 12px rgba(15, 61, 110, 0.08);
+  --shadow-float: 0 6px 24px rgba(15, 61, 110, 0.16);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+  font-size: 14px;              /* 正文常规 */
+  color: var(--text-1);
+  background: #DDE3EC;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 手机外壳（桌面预览用） */
+.device-frame {
+  width: 375px;
+  height: 812px;
+  margin: 24px auto;
+  background: var(--bg);
+  border-radius: 44px;
+  overflow: hidden;
+  position: relative;
+  box-shadow: 0 20px 60px rgba(15, 61, 110, 0.25);
+  display: flex;
+  flex-direction: column;
+}
+
+/* 状态栏 */
+.status-bar {
+  height: 44px;
+  padding: 0 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-1);
+  flex-shrink: 0;
+}
+.status-bar .status-icons {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+/* 页面主容器 */
+.page {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 84px; /* 给底部导航留空间 */
+}
+.page::-webkit-scrollbar { width: 0; }
+
+/* 顶部标题栏 */
+.topbar {
+  padding: 4px 20px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.topbar h1 {
+  font-size: 18px;             /* 标题加粗 */
+  font-weight: 600;
+  color: var(--text-1);
+}
+.topbar .icon-btn {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: var(--bg-card);
+  display: flex; align-items: center; justify-content: center;
+  border: none; cursor: pointer;
+  color: var(--text-1);
+}
+
+/* 底部导航 */
+.tabbar {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 70px;
+  background: rgba(255,255,255,0.96);
+  backdrop-filter: blur(10px);
+  border-top: 1px solid var(--divider);
+  display: flex;
+  z-index: 50;
+  padding-bottom: env(safe-area-inset-bottom, 0);
+}
+.tabbar a {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-decoration: none;
+  color: var(--text-2);
+  font-size: 12px;
+  transition: color .15s;
+}
+.tabbar a.active {
+  color: var(--police-blue);
+}
+.tabbar a svg {
+  width: 24px; height: 24px;
+}
+
+/* 通用卡片 */
+.card {
+  background: var(--bg);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: 16px;
+}
+
+/* 通用按钮 */
+.btn {
+  border: none;
+  border-radius: var(--radius-md);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 14px 16px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: transform .1s, opacity .15s;
+  font-family: inherit;
+}
+.btn:active { transform: scale(0.98); }
+.btn-primary {
+  background: var(--police-blue);
+  color: #fff;
+}
+.btn-secondary {
+  background: var(--bg-card);
+  color: var(--text-1);
+}
+.btn-danger {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+.btn-block { width: 100%; }
+
+/* 红色提示文字 */
+.warn-text { color: var(--danger); font-weight: 600; }
+
+/* 状态徽章 */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.badge-success { background: var(--success-bg); color: var(--success); }
+.badge-blue { background: var(--police-blue-soft); color: var(--police-blue); }
+
+/* 分隔 */
+.divider { height: 1px; background: var(--divider); margin: 12px 0; }
+
+/* 文本截断 */
+.ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* =========================================================
+   V2 新增样式
+   ========================================================= */
+
+/* 凭证卡片按钮行（查看详情 / 生成披露码 拆分） */
+.cred-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 10px;
+  margin-top: 4px;
+  border-top: 1px solid var(--divider);
+  gap: 8px;
+}
+.cred-btn {
+  border: none;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 7px 14px;
+  cursor: pointer;
+  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: transform .1s;
+}
+.cred-btn:active { transform: scale(0.95); }
+.cred-btn svg { width: 13px; height: 13px; }
+.cred-btn-detail {
+  background: var(--bg-card);
+  color: var(--text-1);
+}
+.cred-btn-disclose {
+  background: var(--police-blue-soft);
+  color: var(--police-blue);
+}
+.cred-btn-disclose svg { color: var(--police-blue); }
+
+/* 凭证匹配卡片 */
+.match-card {
+  margin: 0 16px 12px;
+  background: var(--bg);
+  border-radius: 16px;
+  box-shadow: var(--shadow-card);
+  padding: 16px;
+  position: relative;
+  cursor: pointer;
+  transition: transform .12s;
+  border: 2px solid transparent;
+}
+.match-card:active { transform: scale(0.98); }
+.match-card.recommended { border-color: var(--success); }
+.match-card-head {
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 10px;
+}
+.match-card-info { flex: 1; min-width: 0; }
+.match-card-name { font-size: 14px; font-weight: 600; color: var(--text-1); display: flex; align-items: center; gap: 6px; }
+.match-card-issuer { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+.match-bar {
+  height: 6px; background: var(--bg-card); border-radius: 999px; overflow: hidden;
+  margin: 8px 0 6px;
+}
+.match-bar-fill { height: 100%; border-radius: 999px; background: var(--police-blue-2); transition: width .4s; }
+.match-bar-fill.full { background: var(--success); }
+.match-meta { font-size: 11px; color: var(--text-2); display: flex; justify-content: space-between; }
+.match-cover { color: var(--success); font-weight: 600; }
+
+/* 推荐徽章 */
+.badge-recommend {
+  display: inline-flex; align-items: center; gap: 3px;
+  background: var(--success);
+  color: #fff;
+  font-size: 10px; font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+.badge-recommend svg { width: 10px; height: 10px; }
+
+/* 凭证详情分区 */
+.detail-section {
+  margin: 0 16px 14px;
+  background: var(--bg);
+  border-radius: 14px;
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+.detail-section-title-v2 {
+  padding: 12px 16px 6px;
+  font-size: 13px; font-weight: 600; color: var(--text-1);
+}
+.detail-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 9px 16px;
+  font-size: 13px;
+  border-top: 1px solid var(--divider);
+}
+.detail-row:first-of-type { border-top: none; }
+.detail-row .dr-k { color: var(--text-2); flex-shrink: 0; }
+.detail-row .dr-v { color: var(--text-1); font-weight: 500; text-align: right; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.detail-row .dr-v.mono { font-family: ui-monospace, "SF Mono", monospace; font-size: 12px; }
+.detail-row .dr-v.copyable { cursor: pointer; color: var(--police-blue); }
+
+/* 隐私保护验证徽章 */
+.field-tag-privacy {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--success-bg);
+  color: var(--success);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.field-tag-privacy svg { width: 10px; height: 10px; }
+
+/* 披露模式切换 */
+.mode-toggle {
+  display: flex;
+  background: var(--bg-card);
+  border-radius: 8px;
+  padding: 2px;
+  flex-shrink: 0;
+}
+.mode-toggle button {
+  border: none;
+  background: transparent;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  color: var(--text-2);
+  font-family: inherit;
+  white-space: nowrap;
+}
+.mode-toggle button.active {
+  background: var(--bg);
+  color: var(--police-blue);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+.mode-toggle button.zkp.active { color: var(--success); }
+
+/* 空状态 */
+.empty-state {
+  text-align: center;
+  padding: 40px 20px;
+}
+.empty-state-ic {
+  width: 64px; height: 64px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: var(--bg-card);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-2);
+}
+.empty-state-ic svg { width: 32px; height: 32px; }
+.empty-state-title { font-size: 14px; font-weight: 500; color: var(--text-1); margin-bottom: 6px; }
+.empty-state-desc { font-size: 12px; color: var(--text-2); margin-bottom: 16px; }
+
+/* =========================================================
+   V3 新增样式
+   ========================================================= */
+
+/* 凭证状态徽章（卡片右上角） */
+.cred-status {
+  position: absolute;
+  top: 14px; right: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  z-index: 2;
+}
+.cred-status .dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+}
+.cred-status.active { color: var(--success); }
+.cred-status.active .dot { background: var(--success); }
+.cred-status.expired { color: var(--danger); }
+.cred-status.expired .dot { background: var(--danger); }
+.cred-status.revoked { color: var(--text-2); }
+.cred-status.revoked .dot { background: var(--text-2); }
+
+/* =========================================================
+   V4 新增样式
+   ========================================================= */
+
+/* 凭证页双Tab */
+.cred-tabs {
+  display: flex;
+  margin: 0 16px 14px;
+  background: var(--bg-card);
+  border-radius: 12px;
+  padding: 3px;
+}
+.cred-tab {
+  flex: 1;
+  text-align: center;
+  padding: 9px 0;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+  cursor: pointer;
+  transition: all .2s;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+}
+.cred-tab.active {
+  background: var(--bg);
+  color: var(--police-blue);
+  box-shadow: 0 1px 6px rgba(15,61,110,0.12);
+}
+
+/* 披露码详情弹层 */
+.disclose-detail-qr {
+  width: 200px; height: 200px;
+  margin: 0 auto 16px;
+  background: #fff;
+  border: 1px solid var(--divider);
+  border-radius: 16px;
+  padding: 10px;
+  display: flex; align-items: center; justify-content: center;
+}
+.disclose-detail-qr svg { width: 100%; height: 100%; }
+.disclose-link-row {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--bg-card);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  cursor: pointer;
+}
+.disclose-link-row:active { background: var(--bg-hover); }
+.dlr-text { flex: 1; font-size: 12px; font-family: ui-monospace, monospace; color: var(--police-blue); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dlr-btn { font-size: 12px; font-weight: 600; color: var(--police-blue); flex-shrink: 0; border: none; background: transparent; cursor: pointer; font-family: inherit; }
+
+/* 验证文件预览 */
+.verify-file-card {
+  border: 1px solid var(--police-blue-border);
+  border-radius: 12px;
+  padding: 14px;
+  background: var(--bg);
+  margin-bottom: 14px;
+}
+.vfc-header {
+  text-align: center;
+  font-size: 12px; font-weight: 600; color: var(--police-blue);
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--police-blue-border);
+}
+.vfc-row { display: flex; justify-content: space-between; font-size: 12px; padding: 4px 0; }
+.vfc-row .k { color: var(--text-2); }
+.vfc-row .v { color: var(--text-1); font-weight: 500; }
+.vfc-qr-mini {
+  width: 80px; height: 80px; margin: 10px auto 4px;
+  border: 1px solid var(--divider); border-radius: 8px; padding: 4px;
+}
+.vfc-qr-mini svg { width: 100%; height: 100%; }
+.vfc-watermark {
+  text-align: center; font-size: 10px; color: var(--police-blue); opacity: 0.6;
+  margin-top: 6px; font-weight: 600; letter-spacing: 2px;
+}
+
+/* 全屏列表弹层 */
+.full-sheet {
+  background: #fff; width: 100%; max-height: 92%;
+  border-radius: 24px 24px 0 0; padding: 16px 0 30px;
+  animation: slideUp .3s ease; overflow-y: auto;
+}
+.list-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--divider);
+  cursor: pointer;
+}
+.list-item:first-of-type { border-top: none; }
+.list-item:active { background: var(--bg-hover); }
+.li-ic { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.li-ic svg { width: 18px; height: 18px; }
+.li-ic.blue { background: var(--police-blue-soft); color: var(--police-blue); }
+.li-ic.red { background: var(--danger-bg); color: var(--danger); }
+.li-ic.green { background: var(--success-bg); color: var(--success); }
+.li-info { flex: 1; min-width: 0; }
+.li-title { font-size: 14px; font-weight: 500; color: var(--text-1); }
+.li-desc { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+.li-meta { font-size: 12px; color: var(--text-2); flex-shrink: 0; text-align: right; }
+.li-status { font-size: 11px; font-weight: 600; }
+.li-status.success { color: var(--success); }
+.li-status.blocked { color: var(--danger); }
+
+/* 设置页注销 */
+.setting-danger .si-title { color: var(--danger); }
+
+/* 凭证卡片点击态 */
+.cred-card {
+  cursor: pointer;
+  transition: transform .12s, box-shadow .12s;
+}
+.cred-card:active { transform: scale(0.98); }
+
+/* 凭证元信息行内按钮 */
+.cred-meta-inline {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-top: 10px;
+  border-top: 1px solid var(--divider);
+  font-size: 12px;
+}
+.cred-meta-inline .meta-left { color: var(--text-2); }
+.cred-meta-inline .meta-left b { color: var(--text-1); font-weight: 500; margin-left: 4px; }
+.cred-meta-inline .meta-spacer { flex: 1; }
+.cred-meta-inline .meta-right { color: var(--text-2); }
+.cred-meta-inline .meta-right b { color: var(--text-1); font-weight: 500; margin-left: 4px; }
+
+/* 凭证卡片内披露码按钮（直接嵌入 meta 行） */
+.cred-btn-inline {
+  border: none;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 5px 12px;
+  cursor: pointer;
+  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--police-blue-soft);
+  color: var(--police-blue);
+  flex-shrink: 0;
+  transition: transform .1s;
+}
+.cred-btn-inline:active { transform: scale(0.95); }
+.cred-btn-inline svg { width: 12px; height: 12px; }
+
+/* 引导模式卡片（guest） */
+.onboarding-card {
+  margin: 0 16px 20px;
+  text-align: center;
+  padding: 32px 24px;
+  background: var(--bg);
+  border-radius: 22px;
+  box-shadow: var(--shadow-card);
+}
+.onboarding-card .oc-icon {
+  width: 72px; height: 72px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  background: var(--police-blue-soft);
+  color: var(--police-blue);
+  display: flex; align-items: center; justify-content: center;
+}
+.onboarding-card .oc-icon svg { width: 36px; height: 36px; }
+.onboarding-card h2 { font-size: 18px; font-weight: 600; margin-bottom: 8px; color: var(--text-1); }
+.onboarding-card p { font-size: 13px; color: var(--text-2); line-height: 1.6; margin-bottom: 20px; }
+.onboarding-card .btn-block + .btn-block { margin-top: 10px; }
+
+/* 设置页guest模式 */
+.setting-disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}

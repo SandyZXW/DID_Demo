@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>身份首页 · 数字身份钱包</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+  .identity-card { margin:0 16px 20px; background:linear-gradient(135deg,#0F3D6E 0%,#1B5FB0 100%); border-radius:22px; padding:20px; color:#fff; box-shadow:0 10px 30px rgba(15,61,110,0.35); position:relative; overflow:hidden; }
+  .identity-card::after{content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:rgba(255,255,255,0.08);}
+  .identity-card::before{content:"";position:absolute;right:20px;bottom:-60px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,0.06);}
+  .id-top{display:flex;align-items:center;gap:12px;position:relative;z-index:2;}
+  .avatar{width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:600;color:#fff;border:2px solid rgba(255,255,255,0.35);flex-shrink:0;}
+  .id-info{flex:1;min-width:0;}
+  .id-name-row{display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap;}
+  .id-name{font-size:18px;font-weight:600;}
+  .id-verified{display:inline-flex;align-items:center;gap:3px;background:rgba(46,125,50,0.85);color:#fff;font-size:11px;font-weight:600;padding:2px 7px;border-radius:999px;}
+  .id-verified svg{width:11px;height:11px;}
+  .id-did{font-size:12px;color:rgba(255,255,255,0.78);display:flex;align-items:center;gap:6px;cursor:pointer;font-family:ui-monospace,monospace;}
+  .id-did svg{width:12px;height:12px;opacity:0.8;}
+  .id-qr-btn{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,0.18);border:none;display:flex;align-items:center;justify-content:center;color:#fff;cursor:pointer;flex-shrink:0;position:relative;z-index:2;}
+  .id-qr-btn svg{width:19px;height:19px;}
+  .id-chip{margin-top:16px;display:flex;align-items:center;gap:6px;font-size:12px;color:rgba(255,255,255,0.85);background:rgba(255,255,255,0.1);padding:6px 10px;border-radius:8px;width:fit-content;position:relative;z-index:2;}
+  .id-chip svg{width:13px;height:13px;}
+
+  .action-row{display:flex;gap:12px;margin:0 16px 22px;}
+  .action-btn{flex:1;background:var(--bg);border:1.5px solid var(--police-blue-border);border-radius:16px;padding:18px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;transition:all .15s;font-family:inherit;}
+  .action-btn:active{transform:scale(0.97);}
+  .action-btn.primary{background:var(--police-blue);border-color:var(--police-blue);color:#fff;}
+  .action-btn .ab-icon{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;}
+  .action-btn.primary .ab-icon{background:rgba(255,255,255,0.18);color:#fff;}
+  .action-btn:not(.primary) .ab-icon{background:var(--police-blue-soft);color:var(--police-blue);}
+  .action-btn .ab-icon svg{width:22px;height:22px;}
+  .action-btn .ab-label{font-size:14px;font-weight:600;}
+  .action-btn .ab-sub{font-size:12px;opacity:0.75;}
+
+  .section-title{margin:0 20px 12px;font-size:14px;font-weight:600;color:var(--text-1);display:flex;justify-content:space-between;align-items:center;}
+  
+  .activity-card{margin:0 16px 12px;}
+  .activity-item{display:flex;align-items:center;gap:12px;padding:12px 0;}
+  .activity-item+.activity-item{border-top:1px solid var(--divider);}
+  .activity-ic{width:36px;height:36px;border-radius:10px;background:var(--police-blue-soft);color:var(--police-blue);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .activity-ic svg{width:18px;height:18px;}
+  .activity-ic.warn{background:var(--warn-bg);color:var(--warn);}
+  .activity-info{flex:1;min-width:0;}
+  .activity-title{font-size:14px;font-weight:500;color:var(--text-1);}
+  .activity-meta{font-size:12px;color:var(--text-2);margin-top:2px;}
+  .activity-time{font-size:12px;color:var(--text-2);flex-shrink:0;}
+
+  .toast{position:absolute;bottom:90px;left:50%;transform:translateX(-50%) translateY(20px);background:rgba(26,34,51,0.92);color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:100;white-space:nowrap;}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  .modal-mask{position:absolute;inset:0;background:rgba(15,23,42,0.55);backdrop-filter:blur(4px);display:none;align-items:flex-end;z-index:200;}
+  .modal-mask.show{display:flex;}
+  .modal-sheet{background:#fff;width:100%;max-height:85%;border-radius:24px 24px 0 0;padding:16px 0 30px;animation:slideUp .3s ease;overflow-y:auto;}
+  @keyframes slideUp{from{transform:translateY(100%);}to{transform:translateY(0);}}
+  .sheet-handle{width:36px;height:4px;background:var(--divider);border-radius:999px;margin:0 auto 14px;}
+  .sheet-title{font-size:18px;font-weight:600;text-align:center;margin-bottom:6px;}
+  .sheet-sub{font-size:12px;color:var(--text-2);text-align:center;margin-bottom:16px;}
+
+  .card-qr-box{width:200px;height:200px;margin:0 auto 16px;background:#fff;border:1px solid var(--divider);border-radius:16px;padding:10px;display:flex;align-items:center;justify-content:center;}
+  .card-qr-box svg{width:100%;height:100%;}
+  .card-info-row{display:flex;justify-content:space-between;padding:8px 20px;font-size:13px;border-top:1px solid var(--divider);}
+
+  .select-cred-item{padding:14px 20px;display:flex;align-items:center;gap:12px;border-top:1px solid var(--divider);cursor:pointer;}
+  .select-cred-item:first-of-type{border-top:none;}
+  .select-cred-item:active{background:var(--bg-hover);}
+  .select-cred-ic{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;flex-shrink:0;}
+  .select-cred-ic svg{width:22px;height:22px;}
+  .select-cred-info{flex:1;min-width:0;}
+  .select-cred-name{font-size:14px;font-weight:500;}
+  .select-cred-desc{font-size:12px;color:var(--text-2);margin-top:2px;}
+  .select-cred-arrow{color:var(--text-2);flex-shrink:0;}
+  .select-cred-arrow svg{width:18px;height:18px;}
+
+  /* 披露字段弹层 */
+  .disclose-head{display:flex;align-items:center;gap:12px;padding:0 20px 14px;border-bottom:1px solid var(--divider);}
+  .disclose-ic{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff;flex-shrink:0;}
+  .disclose-ic svg{width:24px;height:24px;}
+  .field-list{padding:0 20px;}
+  .field-item{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--divider);}
+  .field-item:last-child{border-bottom:none;}
+  .field-check{width:22px;height:22px;border-radius:6px;border:2px solid var(--police-blue-border);flex-shrink:0;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s;}
+  .field-check.checked{background:var(--police-blue);border-color:var(--police-blue);}
+  .field-check.checked svg{display:block;}
+  .field-check svg{display:none;width:14px;height:14px;color:#fff;}
+  .disclose-admin-info{flex:1;min-width:0;}
+  .dai-name{font-size:14px;color:var(--text-1);display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+  .dai-value{font-size:12px;color:var(--text-2);margin-top:2px;}
+</style>
+</head>
+<body>
+<div class="device-frame">
+  <div class="status-bar">
+    <span>9:41</span>
+    <div class="status-icons">
+      <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><rect x="0" y="8" width="2.5" height="4" rx="0.5"/><rect x="3.5" y="6" width="2.5" height="6" rx="0.5"/><rect x="7" y="3.5" width="2.5" height="8.5" rx="0.5"/><rect x="10.5" y="1" width="2.5" height="11" rx="0.5"/></svg>
+      <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><path d="M8 2.5c2.5 0 4.8 1 6.5 2.6l-1.3 1.4A7.5 7.5 0 0 0 8 4.5a7.5 7.5 0 0 0-5.2 2L1.5 5.1A9.5 9.5 0 0 1 8 2.5zm0 3c1.7 0 3.2.6 4.4 1.7l-1.3 1.4A4 4 0 0 0 8 7.5c-1.1 0-2.2.4-3 1.1L3.6 7.2A6 6 0 0 1 8 5.5zm0 3c.9 0 1.7.3 2.3.9L8 11.5l-2.3-2.1c.6-.6 1.4-.9 2.3-.9z"/></svg>
+      <svg width="22" height="12" viewBox="0 0 22 12" fill="none"><rect x="0.5" y="0.5" width="18" height="11" rx="2.5" stroke="currentColor" opacity="0.4"/><rect x="2" y="2" width="14" height="8" rx="1.2" fill="currentColor"/><rect x="19.5" y="4" width="1.5" height="4" rx="0.5" fill="currentColor" opacity="0.4"/></svg>
+    </div>
+  </div>
+
+  <div class="topbar"><h1>我的身份</h1><button class="icon-btn" aria-label="消息"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/></svg></button></div>
+
+  <div class="page">
+    <div id="loggedInContent">
+    <div class="identity-card">
+      <div class="id-top"><div class="avatar">祝</div><div class="id-info"><div class="id-name-row"><span class="id-name">祝*文</span><span class="id-verified"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>已实名认证</span></div><div class="id-did" onclick="copyDid()"><span id="didText">did:cndid:abcd...1234</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></div></div><button class="id-qr-btn" onclick="showCardQr()" aria-label="数字身份名片"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg></button></div>
+      <div class="id-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>私钥本地保管 · 量子级加密</div>
+    </div>
+
+    <div class="action-row">
+      <button class="action-btn primary" onclick="showCredSelect()"><div class="ab-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M14 10h4M14 14h4M5 16c0-1.5 2-2.5 4-2.5s4 1 4 2.5"/></svg></div><span class="ab-label">凭证出示</span><span class="ab-sub">选择凭证出示</span></button>
+      <button class="action-btn" onclick="goVerify()"><div class="ab-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></div><span class="ab-label">扫码授权</span><span class="ab-sub">扫描场景码授权</span></button>
+    </div>
+    </div><!-- /loggedInContent -->
+
+    <div id="guestContent"></div>
+
+    <!-- 最近操作 -->
+    <div id="activitySection">
+    <div class="section-title" style="margin-top:22px;">最近操作</div>
+    <div class="card activity-card">
+      <div class="activity-item"><div class="activity-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><path d="M21 12c0 5-3.5 7.5-8.5 9.5C7.5 19.5 4 17 4 12V6l8-3 8 3v6z"/></svg></div><div class="activity-info"><div class="activity-title">出示身份凭证</div><div class="activity-meta">锦江之星酒店 · 已完成核验</div></div><div class="activity-time">10:24</div></div>
+      <div class="activity-item"><div class="activity-ic warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div><div class="activity-info"><div class="activity-title">异常授权拦截</div><div class="activity-meta">未知网站请求身份证号 · 已拒绝</div></div><div class="activity-time">昨天</div></div>
+    </div>
+  </div><!-- /activitySection -->
+
+  <!-- 空活动态（guest模式显示） -->
+  <div id="emptyActivity" style="display:none;">
+    <div class="section-title" style="margin-top:22px;">最近操作</div>
+    <div class="card activity-card" style="text-align:center;padding:24px;">
+      <div style="width:48px;height:48px;margin:0 auto 12px;border-radius:50%;background:var(--bg-card);display:flex;align-items:center;justify-content:center;color:var(--text-2);">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+      </div>
+      <div style="font-size:13px;color:var(--text-2);">暂无操作记录</div>
+    </div>
+  </div>
+
+  <div class="tabbar">
+    <a href="index.html" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>身份</a>
+    <a href="credentials.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></svg>凭证</a>
+    <a href="settings.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>我的</a>
+  </div>
+
+  <!-- 名片弹层 -->
+  <div class="modal-mask" id="cardQrMask" onclick="if(event.target===this)hideCardQr()">
+    <div class="modal-sheet"><div class="sheet-handle"></div><div class="sheet-title">我的数字身份名片</div><div class="sheet-sub">扫描可验证我的分布式数字身份</div>
+      <div class="card-qr-box"><svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="100" fill="#fff"/><g fill="#0F3D6E">...</g></svg></div>
+      <div class="card-info-row"><span class="k">姓名</span><span class="v">祝*文</span></div>
+      <div class="card-info-row"><span class="k">认证状态</span><span class="v" style="color:var(--success);">已实名认证</span></div>
+      <div class="card-info-row"><span class="k">DID</span><span class="v" style="font-family:ui-monospace,monospace;font-size:11px;">did:cndid:abcd...1234</span></div>
+      <div class="card-info-row"><span class="k">签发网络</span><span class="v">CNDID 可信网络</span></div>
+      <div style="padding:16px 20px 0;"><button class="btn btn-secondary btn-block" onclick="hideCardQr()">关闭</button></div>
+    </div>
+  </div>
+
+  <!-- 凭证选择弹层 -->
+  <div class="modal-mask" id="credSelectMask" onclick="if(event.target===this)hideCredSelect()">
+    <div class="modal-sheet"><div class="sheet-handle"></div><div class="sheet-title">选择凭证出示</div><div class="sheet-sub">选择一张已申领凭证生成披露码</div>
+      <div class="select-cred-item" onclick="selectCredForDisclose('id')"><div class="select-cred-ic" style="background:#C62828;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M14 10h4M14 14h4M5 16c0-1.5 2-2.5 4-2.5s4 1 4 2.5"/></svg></div><div class="select-cred-info"><div class="select-cred-name">居民身份凭证</div><div class="select-cred-desc">公安部户政管理 · 有效</div></div><div class="select-cred-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div></div>
+      <div class="select-cred-item" onclick="selectCredForDisclose('dl')"><div class="select-cred-ic" style="background:#1B5FB0;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17H3v-3.5l2-5h11l2 5V17h-2"/><circle cx="7.5" cy="17" r="1.8"/><circle cx="16.5" cy="17" r="1.8"/><path d="M7.5 17h9"/></svg></div><div class="select-cred-info"><div class="select-cred-name">机动车驾驶证凭证</div><div class="select-cred-desc">公安部交管局 · 有效</div></div><div class="select-cred-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div></div>
+      <div class="select-cred-item" onclick="selectCredForDisclose('edu')"><div class="select-cred-ic" style="background:#6A1B9A;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1 3 3 6 3s6-2 6-3v-5"/></svg></div><div class="select-cred-info"><div class="select-cred-name">学历证书凭证</div><div class="select-cred-desc">教育部学信中心 · 永久有效</div></div><div class="select-cred-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div></div>
+    </div>
+  </div>
+
+  <!-- 披露字段选择弹层 -->
+  <div class="modal-mask" id="discloseFieldMask" onclick="if(event.target===this)hideFieldSelect()">
+    <div class="modal-sheet" id="fieldSelectSheet"></div>
+  </div>
+
+  <!-- 披露码详情弹层 -->
+  <div class="modal-mask" id="discloseResultMask" onclick="if(event.target===this)hideDiscloseResult()">
+    <div class="modal-sheet" id="discloseResultSheet"></div>
+  </div>
+
+  <!-- 人脸验证 -->
+  <div class="modal-mask" id="faceMask">
+    <div style="background:#fff;width:100%;border-radius:24px 24px 0 0;padding:30px 20px;text-align:center;animation:slideUp .3s ease;">
+      <div style="width:90px;height:90px;margin:0 auto 16px;border-radius:50%;background:var(--police-blue-soft);display:flex;align-items:center;justify-content:center;"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#0F3D6E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></div>
+      <div style="font-size:18px;font-weight:600;margin-bottom:6px;">正在验证身份</div>
+      <div style="font-size:12px;color:var(--text-2);margin-bottom:24px;">请将面部对准屏幕中央</div>
+      <div style="height:4px;background:var(--bg-card);border-radius:999px;overflow:hidden;margin:0 30px 24px;"><div id="faceProg" style="height:100%;width:0;background:var(--police-blue);transition:width .2s;"></div></div>
+      <div id="faceText" style="font-size:13px;color:var(--police-blue);font-weight:600;">验证中…</div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+  const fullDid = "did:cndid:abcd1234efgh5678ijkl9012mnop1234";
+  function copyDid(){const t=document.getElementById('didText');const ws=t.textContent;t.textContent=fullDid;showToast('已复制完整 DID 编号');setTimeout(()=>t.textContent=ws,2000);}
+  function showCardQr(){document.getElementById('cardQrMask').classList.add('show');}
+  function hideCardQr(){document.getElementById('cardQrMask').classList.remove('show');}
+  function showCredSelect(){document.getElementById('credSelectMask').classList.add('show');}
+  function hideCredSelect(){document.getElementById('credSelectMask').classList.remove('show');}
+  function goVerify(){location.href='verify.html';}
+
+  // 凭证数据
+  const credData = {
+    id:{name:'居民身份凭证',issuer:'公安部户政管理',color:'#C62828',credId:'7f3a9b2c8e1d4f60a5b3c9e7d2f18a04b92e',fields:[{name:'姓名',value:'祝*文',sensitive:false,checked:true,zkp:false},{name:'证件类型',value:'居民身份证',sensitive:false,checked:true,zkp:false},{name:'身份证号',value:'3301**********1234',sensitive:true,checked:false,zkp:false},{name:'是否年满18岁',value:'是',sensitive:false,checked:true,zkp:true},{name:'性别',value:'女',sensitive:false,checked:true,zkp:false}]},
+    dl:{name:'机动车驾驶证凭证',issuer:'公安部交管局',color:'#1B5FB0',credId:'a8e4f1c03b7d2956e8a1d4cf6b093e7258ad',fields:[{name:'姓名',value:'祝*文',sensitive:false,checked:true,zkp:false},{name:'准驾车型',value:'C1',sensitive:false,checked:true,zkp:false},{name:'证件有效期',value:'2028-06-30',sensitive:false,checked:true,zkp:false},{name:'驾驶证号',value:'3301**********1234',sensitive:true,checked:false,zkp:false}]},
+    edu:{name:'学历证书凭证',issuer:'教育部学信中心',color:'#6A1B9A',credId:'c3d9e7a15f08b264e1c9d3a7052f8e4b6c1d',fields:[{name:'姓名',value:'祝*文',sensitive:false,checked:true,zkp:false},{name:'学历层次',value:'本科',sensitive:false,checked:true,zkp:false},{name:'毕业院校',value:'浙江大学',sensitive:false,checked:true,zkp:false},{name:'毕业日期',value:'2014-06-25',sensitive:false,checked:true,zkp:false}]}
+  };
+  let disclosingKey = null;
+
+  // 选择凭证 → 打开字段选择（修复布局+双敏感标签）
+  function selectCredForDisclose(key){
+    disclosingKey=key;
+    hideCredSelect();
+    const c=credData[key];
+    const sheet=document.getElementById('fieldSelectSheet');
+    // 用 innerHTML 统一构建，对齐 credentials 的布局
+    const fieldsHtml=c.fields.map((f,i)=>{
+      let modeToggle='';
+      if(f.zkp){
+        modeToggle='<div style="display:flex;align-items:center;gap:8px;margin-top:4px;"><span class="dai-value" id="zkpVal_'+i+'">是</span><div class="mode-toggle"><button onclick="setDiscloseMode('+i+',\'plain\')">明文</button><button class="zkp active" onclick="setDiscloseMode('+i+',\'zkp\')">保护</button></div></div>';
+      }else{
+        modeToggle='<div class="dai-value">'+f.value+'</div>';
+      }
+      const privacyTag=f.zkp?' <span class="field-tag-privacy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>隐私保护</span>':'';
+      const sensitiveTag=f.sensitive?' <span class="field-tag">敏感</span>':'';
+      return '<div class="field-item"><div class="field-check'+(f.checked?' checked':'')+'" data-i="'+i+'" onclick="this.classList.toggle(\'checked\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div><div class="dai-info" style="flex:1;min-width:0;"><div class="dai-name">'+f.name+privacyTag+sensitiveTag+'</div>'+modeToggle+'</div></div>';
+    }).join('');
+    sheet.innerHTML='<div class="sheet-handle"></div><div class="disclose-head"><div class="disclose-ic" style="background:'+c.color+';"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/></svg></div><div style="flex:1;"><div style="font-size:16px;font-weight:600;">'+c.name+'</div><div style="font-size:12px;color:var(--text-2);margin-top:2px;">选择要披露的字段</div></div><button onclick="hideFieldSelect()" style="width:30px;height:30px;border-radius:50%;background:var(--bg-card);border:none;display:flex;align-items:center;justify-content:center;color:var(--text-2);cursor:pointer;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>'
+      +'<div style="padding:0 20px;">'+fieldsHtml+'</div>'
+      +'<div style="margin:12px 20px;background:var(--success-bg);border:1px solid #C8E6C9;border-radius:12px;padding:10px 12px;font-size:11px;color:#1B5E20;">标注「隐私保护」的字段将通过密码学方式验证属性成立，<b>不透露原始数据</b>。</div>'
+      +'<div style="padding:0 20px;display:flex;flex-direction:column;gap:10px;"><button class="btn btn-primary btn-block" onclick="startHomeDisclose()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>生成一次性披露码</button><button class="btn btn-secondary btn-block" onclick="hideFieldSelect()">取消</button></div>';
+    document.getElementById('discloseFieldMask').classList.add('show');
+  }
+
+  // 保存ZKP字段的披露模式
+  const discloseModes = {};
+  function setDiscloseMode(i,mode){
+    if(!discloseModes[disclosingKey])discloseModes[disclosingKey]={};
+    discloseModes[disclosingKey][i]=mode;
+    const valEl=document.getElementById('zkpVal_'+i);
+    if(valEl){
+      valEl.textContent=(mode==='plain')?'1990-08-15':'是';
+      const btns=valEl.parentElement.querySelectorAll('.mode-toggle button');
+      if(btns[0])btns[0].classList.toggle('active',mode==='plain');
+      if(btns[1])btns[1].classList.toggle('active',mode==='zkp');
+    }
+  }
+
+  function hideFieldSelect(){document.getElementById('discloseFieldMask').classList.remove('show');}
+
+  function startHomeDisclose(){
+    hideFieldSelect();
+    document.getElementById('faceMask').classList.add('show');
+    document.getElementById('faceProg').style.width='0';document.getElementById('faceText').textContent='验证中…';
+    let p=0;const iv=setInterval(()=>{p+=8+Math.random()*12;if(p>=100){p=100;clearInterval(iv);document.getElementById('faceProg').style.width='100%';document.getElementById('faceText').innerHTML='<span style="color:var(--success);">验证通过</span>';setTimeout(()=>{document.getElementById('faceMask').classList.remove('show');showDiscloseResult();},800);}document.getElementById('faceProg').style.width=p+'%';},200);
+  }
+
+  // 展示披露码详情
+  function showDiscloseResult(){
+    const c=credData[disclosingKey];
+    const sheet=document.getElementById('discloseResultSheet');
+    const shortId=c.credId.slice(0,4)+'...'+c.credId.slice(-4);
+    sheet.innerHTML='<div class="sheet-handle"></div><div class="sheet-title" style="color:var(--success);">✅ 披露码已生成</div><div class="sheet-sub">有效期 60 秒，出示给验证方扫码</div>'
+      // 二维码
+      +'<div class="disclose-detail-qr"><svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="100" fill="#fff"/><g fill="#0F3D6E"><rect x="2" y="2" width="22" height="22"/><rect x="6" y="6" width="14" height="14" fill="#fff"/><rect x="9" y="9" width="8" height="8"/><rect x="76" y="2" width="22" height="22"/><rect x="80" y="6" width="14" height="14" fill="#fff"/><rect x="83" y="9" width="8" height="8"/><rect x="2" y="76" width="22" height="22"/><rect x="6" y="80" width="14" height="14" fill="#fff"/><rect x="9" y="83" width="8" height="8"/></g></svg></div>'
+      // 验证链接
+      +'<div style="padding:0 20px;"><div class="disclose-link-row" onclick="copyVerifyLink()"><span class="dlr-text" id="verifyLink">https://verify.cndid.cn/v/'+shortId+'</span><button class="dlr-btn" onclick="event.stopPropagation();copyVerifyLink()">复制</button></div></div>'
+      +'<div style="padding:16px 20px 0;"><button class="btn btn-primary btn-block" onclick="hideDiscloseResult()">完成</button></div>';
+    document.getElementById('discloseResultMask').classList.add('show');
+  }
+  function hideDiscloseResult(){document.getElementById('discloseResultMask').classList.remove('show');}
+  function copyVerifyLink(){
+    const link=document.getElementById('verifyLink');
+    if(link&&navigator.clipboard)navigator.clipboard.writeText(link.textContent).catch(()=>{});
+    showToast('验证链接已复制');
+  }
+
+  // Auth init
+  function initAuthState(){
+    const loggedIn=localStorage.getItem('did_logged_in')==='true';
+    const li=document.getElementById('loggedInContent');
+    const gc=document.getElementById('guestContent');
+    if(loggedIn){if(li)li.style.display='';if(gc)gc.style.display='none';}
+    else{
+      if(li)li.style.display='none';
+      if(gc){gc.style.display='';gc.innerHTML='<div class="onboarding-card"><div class="oc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><circle cx="12" cy="16" r="1.5"/></svg></div><h2>您尚未注册数字身份</h2><p>注册后即可出示凭证、扫码授权，<br>享受安全便捷的身份验证服务。</p><button class="btn btn-primary btn-block" onclick="location.href=\'register.html\'" style="margin-bottom:10px;">立即注册（网证+人脸核验）</button><button class="btn btn-secondary btn-block" onclick="location.href=\'register.html?login=1\'">我有账号，去登录</button></div>';}
+      // Guest 模式：最近操作显示空态
+      const actSection=document.getElementById('activitySection');
+      if(actSection)actSection.style.display='none';
+      const emptyAct=document.getElementById('emptyActivity');
+      if(emptyAct)emptyAct.style.display='';
+    }
+  }
+  initAuthState();
+
+  function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._tid);t._tid=setTimeout(()=>t.classList.remove('show'),1800);}
+</script>
+</body>
+</html>

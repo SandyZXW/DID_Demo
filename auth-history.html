@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>授权历史记录 · 数字身份钱包</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+  .page { padding: 0 0 84px; }
+  .detail-section { margin: 0 16px 14px; background: var(--bg); border-radius: 14px; box-shadow: var(--shadow-card); overflow: hidden; }
+  .detail-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 16px; font-size: 13px; border-top: 1px solid var(--divider); }
+  .detail-row:first-of-type { border-top: none; }
+  .detail-row .dr-k { color: var(--text-2); flex-shrink: 0; }
+  .detail-row .dr-v { color: var(--text-1); font-weight: 500; text-align: right; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .detail-row .dr-v.green { color: var(--success); }
+  .list-item { display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-top: 1px solid var(--divider); cursor: pointer; }
+  .list-item:first-of-type { border-top: none; }
+  .list-item:active { background: var(--bg-hover); }
+  .li-ic { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .li-ic svg { width: 18px; height: 18px; }
+  .li-ic.green { background: var(--success-bg); color: var(--success); }
+  .li-info { flex: 1; min-width: 0; }
+  .li-title { font-size: 14px; font-weight: 500; color: var(--text-1); }
+  .li-desc { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+  .li-meta { font-size: 12px; color: var(--text-2); flex-shrink: 0; text-align: right; }
+  .li-status { font-size: 11px; font-weight: 600; }
+  .li-status.success { color: var(--success); }
+</style>
+</head>
+<body>
+<div class="device-frame">
+  <div class="status-bar">
+    <span>9:41</span>
+    <div class="status-icons">
+      <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><rect x="0" y="8" width="2.5" height="4" rx="0.5"/><rect x="3.5" y="6" width="2.5" height="6" rx="0.5"/><rect x="7" y="3.5" width="2.5" height="8.5" rx="0.5"/><rect x="10.5" y="1" width="2.5" height="11" rx="0.5"/></svg>
+      <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><path d="M8 2.5c2.5 0 4.8 1 6.5 2.6l-1.3 1.4A7.5 7.5 0 0 0 8 4.5a7.5 7.5 0 0 0-5.2 2L1.5 5.1A9.5 9.5 0 0 1 8 2.5zm0 3c1.7 0 3.2.6 4.4 1.7l-1.3 1.4A4 4 0 0 0 8 7.5c-1.1 0-2.2.4-3 1.1L3.6 7.2A6 6 0 0 1 8 5.5zm0 3c.9 0 1.7.3 2.3.9L8 11.5l-2.3-2.1c.6-.6 1.4-.9 2.3-.9z"/></svg>
+      <svg width="22" height="12" viewBox="0 0 22 12" fill="none"><rect x="0.5" y="0.5" width="18" height="11" rx="2.5" stroke="currentColor" opacity="0.4"/><rect x="2" y="2" width="14" height="8" rx="1.2" fill="currentColor"/><rect x="19.5" y="4" width="1.5" height="4" rx="0.5" fill="currentColor" opacity="0.4"/></svg>
+    </div>
+  </div>
+
+  <div class="topbar" id="topBar">
+    <button class="icon-btn" onclick="goBack()" style="width:32px;height:32px;border-radius:50%;background:var(--bg-card);border:none;display:flex;align-items:center;justify-content:center;color:var(--text-1);cursor:pointer;flex-shrink:0;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+    </button>
+    <h1 style="flex:1;font-size:18px;font-weight:600;" id="pageTitle">授权历史记录</h1>
+    <div style="width:32px;"></div>
+  </div>
+
+  <div class="page" id="pageContent">
+
+    <!-- 列表模式 -->
+    <div id="listView">
+      <div style="padding:14px 20px 6px;font-size:12px;color:var(--text-2);">2026-06-24</div>
+      <div class="list-item" onclick="showDetail()">
+        <div class="li-ic green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><path d="M21 12c0 5-3.5 7.5-8.5 9.5C7.5 19.5 4 17 4 12V6l8-3 8 3v6z"/></svg></div>
+        <div class="li-info"><div class="li-title">锦江之星酒店 · 出示身份凭证</div><div class="li-desc">姓名 + 证件类型 + 身份证号 + 是否成年</div></div>
+        <div><div class="li-status success">已完成</div><div class="li-meta" style="margin-top:2px;">10:24</div></div>
+      </div>
+      <div style="text-align:center;padding:30px;font-size:12px;color:var(--text-2);">暂无更多数据</div>
+    </div>
+
+    <!-- 详情模式 -->
+    <div id="detailView" style="display:none;">
+      <div style="padding:0 20px 14px;font-size:13px;font-weight:600;">授权详情</div>
+      <div class="detail-section">
+        <div class="detail-row"><span class="dr-k">验证方</span><span class="dr-v">锦江之星酒店（西湖店）</span></div>
+        <div class="detail-row"><span class="dr-k">授权时间</span><span class="dr-v">2026-06-24 10:24:08</span></div>
+        <div class="detail-row"><span class="dr-k">使用凭证</span><span class="dr-v">居民身份凭证</span></div>
+        <div class="detail-row"><span class="dr-k">已披露信息</span><span class="dr-v" style="max-width:70%;">姓名 · 证件类型 · 身份证号 · 是否成年</span></div>
+        <div class="detail-row"><span class="dr-k">授权方式</span><span class="dr-v">隐私保护验证 + 私钥签名</span></div>
+        <div class="detail-row"><span class="dr-k">交易哈希</span><span class="dr-v" style="font-family:ui-monospace,monospace;font-size:11px;">0x7f3a...b92e</span></div>
+        <div class="detail-row"><span class="dr-k">状态</span><span class="dr-v green">已完成核验</span></div>
+      </div>
+      <div style="padding:0 20px;"><button class="btn btn-secondary btn-block" onclick="showList()">返回列表</button></div>
+    </div>
+
+  </div>
+
+  <div class="tabbar">
+    <a href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>身份</a>
+    <a href="credentials.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></svg>凭证</a>
+    <a href="settings.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>我的</a>
+  </div>
+</div>
+<script>
+  function goBack(){history.back();}
+  function showDetail(){document.getElementById('listView').style.display='none';document.getElementById('detailView').style.display='';document.getElementById('pageTitle').textContent='授权详情';}
+  function showList(){document.getElementById('listView').style.display='';document.getElementById('detailView').style.display='none';document.getElementById('pageTitle').textContent='授权历史记录';}
+</script>
+</body>
+</html>

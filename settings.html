@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>我的 · 数字身份钱包</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+  .user-head { margin: 0 16px 18px; background: linear-gradient(135deg, #0F3D6E 0%, #1B5FB0 100%); border-radius: 18px; padding: 18px 20px; color: #fff; display: flex; align-items: center; gap: 14px; box-shadow: 0 8px 24px rgba(15, 61, 110, 0.25); position: relative; overflow: hidden; }
+  .user-head::after { content: ""; position: absolute; right: -30px; top: -30px; width: 110px; height: 110px; border-radius: 50%; background: rgba(255,255,255,0.08); }
+  .user-head .avatar { width: 54px; height: 54px; border-radius: 50%; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 600; border: 2px solid rgba(255,255,255,0.35); flex-shrink: 0; position: relative; z-index: 2; }
+  .user-head .uinfo { flex: 1; min-width: 0; position: relative; z-index: 2; }
+  .user-head .uname { font-size: 18px; font-weight: 600; }
+  .user-head .udesc { font-size: 12px; opacity: 0.85; margin-top: 4px; }
+  .user-head .uarrow { color: rgba(255,255,255,0.8); position: relative; z-index: 2; }
+  .user-head .uarrow svg { width: 20px; height: 20px; }
+
+  .section-title { margin: 18px 20px 10px; font-size: 13px; font-weight: 600; color: var(--text-2); letter-spacing: 0.5px; }
+
+  .group { margin: 0 16px 12px; background: var(--bg); border-radius: 16px; box-shadow: var(--shadow-card); overflow: hidden; }
+  .setting-item { display: flex; align-items: center; gap: 14px; padding: 14px 16px; cursor: pointer; transition: background .12s; }
+  .setting-item:active { background: var(--bg-hover); }
+  .setting-item + .setting-item { border-top: 1px solid var(--divider); }
+  .si-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .si-icon svg { width: 19px; height: 19px; }
+  .si-icon.danger { background: var(--danger-bg); color: var(--danger); }
+  .si-icon.warn { background: var(--warn-bg); color: var(--warn); }
+  .si-icon.blue { background: var(--police-blue-soft); color: var(--police-blue); }
+  .si-icon.green { background: var(--success-bg); color: var(--success); }
+  .si-icon.purple { background: #F3E5F5; color: #6A1B9A; }
+  .si-content { flex: 1; min-width: 0; }
+  .si-title { font-size: 14px; font-weight: 500; color: var(--text-1); }
+  .si-desc { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+  .si-right { color: var(--text-2); flex-shrink: 0; display: flex; align-items: center; gap: 6px; }
+  .si-right svg { width: 18px; height: 18px; }
+  .si-right .si-val { font-size: 12px; color: var(--text-2); }
+  .si-title .danger-tag { font-size: 11px; color: var(--danger); font-weight: 600; margin-left: 6px; }
+  .switch { width: 46px; height: 26px; background: #D5DCE5; border-radius: 999px; position: relative; cursor: pointer; transition: background .2s; flex-shrink: 0; }
+  .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; background: #fff; border-radius: 50%; box-shadow: 0 1px 4px rgba(0,0,0,0.2); transition: transform .2s; }
+  .switch.on { background: var(--police-blue); }
+  .switch.on::after { transform: translateX(20px); }
+
+  .app-version { text-align: center; font-size: 11px; color: var(--text-2); margin-top: 14px; line-height: 1.6; padding-bottom: 16px; }
+
+  .modal-mask { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(4px); display: none; align-items: flex-end; z-index: 200; }
+  .modal-mask.show { display: flex; }
+  .modal-sheet { background: #fff; width: 100%; max-height: 80%; border-radius: 24px 24px 0 0; padding: 16px 0 30px; animation: slideUp .3s ease; overflow-y: auto; }
+  @keyframes slideUp { from { transform: translateY(100%);} to { transform: translateY(0);} }
+
+  .confirm-box { background: #fff; border-radius: 18px; padding: 24px 20px 16px; width: 100%; max-width: 300px; text-align: center; animation: popIn .25s ease; }
+  @keyframes popIn { from { transform: scale(0.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .confirm-ic { width: 56px; height: 56px; margin: 0 auto 14px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+  .confirm-title { font-size: 17px; font-weight: 600; margin-bottom: 8px; }
+  .confirm-desc { font-size: 13px; color: var(--text-2); line-height: 1.5; margin-bottom: 18px; }
+  .confirm-actions { display: flex; gap: 10px; }
+  .confirm-actions .btn { flex: 1; padding: 11px; }
+
+  .mnemonic-sheet { background: #fff; width: 100%; border-radius: 24px 24px 0 0; padding: 20px 20px 30px; animation: slideUp .3s ease; }
+  .mnemonic-warn-box { background: var(--danger-bg); border: 1px solid #F5C2C2; border-radius: 10px; padding: 10px 12px; margin: 14px 0 16px; display: flex; gap: 8px; font-size: 12px; color: var(--danger); line-height: 1.5; }
+  .mnemonic-warn-box svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 1px; }
+  .mnemonic-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 18px; }
+  .mnemonic-word { background: var(--bg-card); border-radius: 8px; padding: 10px; text-align: center; font-family: ui-monospace, monospace; font-size: 14px; color: var(--text-1); position: relative; }
+  .mnemonic-word .num { font-size: 10px; color: var(--text-2); position: absolute; top: 3px; left: 6px; }
+  .mnemonic-masked .mnemonic-word { color: transparent; text-shadow: 0 0 8px rgba(15,61,110,0.5); }
+
+  .detail-head { padding: 0 20px 16px; display: flex; gap: 14px; align-items: center; border-bottom: 1px solid var(--divider); }
+  .detail-section { margin: 0 16px 14px; background: var(--bg); border-radius: 14px; box-shadow: var(--shadow-card); overflow: hidden; }
+  .detail-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 16px; font-size: 13px; border-top: 1px solid var(--divider); }
+  .detail-row:first-of-type { border-top: none; }
+  .detail-row .dr-k { color: var(--text-2); flex-shrink: 0; }
+  .detail-row .dr-v { color: var(--text-1); font-weight: 500; text-align: right; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .detail-row .dr-v.green { color: var(--success); }
+  .detail-row .dr-v.red { color: var(--danger); }
+</style>
+</head>
+<body>
+<div class="device-frame">
+  <div class="status-bar">
+    <span>9:41</span>
+    <div class="status-icons">
+      <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><rect x="0" y="8" width="2.5" height="4" rx="0.5"/><rect x="3.5" y="6" width="2.5" height="6" rx="0.5"/><rect x="7" y="3.5" width="2.5" height="8.5" rx="0.5"/><rect x="10.5" y="1" width="2.5" height="11" rx="0.5"/></svg>
+      <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><path d="M8 2.5c2.5 0 4.8 1 6.5 2.6l-1.3 1.4A7.5 7.5 0 0 0 8 4.5a7.5 7.5 0 0 0-5.2 2L1.5 5.1A9.5 9.5 0 0 1 8 2.5zm0 3c1.7 0 3.2.6 4.4 1.7l-1.3 1.4A4 4 0 0 0 8 7.5c-1.1 0-2.2.4-3 1.1L3.6 7.2A6 6 0 0 1 8 5.5zm0 3c.9 0 1.7.3 2.3.9L8 11.5l-2.3-2.1c.6-.6 1.4-.9 2.3-.9z"/></svg>
+      <svg width="22" height="12" viewBox="0 0 22 12" fill="none"><rect x="0.5" y="0.5" width="18" height="11" rx="2.5" stroke="currentColor" opacity="0.4"/><rect x="2" y="2" width="14" height="8" rx="1.2" fill="currentColor"/><rect x="19.5" y="4" width="1.5" height="4" rx="0.5" fill="currentColor" opacity="0.4"/></svg>
+    </div>
+  </div>
+
+  <div class="topbar">
+    <h1>我的</h1>
+    <button class="icon-btn" aria-label="设置"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+  </div>
+
+  <div class="page">
+    <div id="loggedInSettings">
+    <div class="user-head">
+      <div class="avatar">祝</div>
+      <div class="uinfo">
+        <div class="uname">祝筱文</div>
+        <div class="udesc">DID: did:cndid:abcd...1234</div>
+      </div>
+      <div class="uarrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div>
+    </div>
+
+    <div class="section-title">账户安全</div>
+    <div class="group">
+      <div class="setting-item" onclick="openMnemonic()">
+        <div class="si-icon danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><circle cx="12" cy="16" r="1.5"/></svg></div>
+        <div class="si-content"><div class="si-title">备份私钥 / 助记词<span class="danger-tag">未备份</span></div><div class="si-desc warn-text">请勿截图，妥善保管</div></div>
+        <div class="si-right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div>
+      </div>
+      <div class="setting-item" onclick="openSecurityMethod()">
+        <div class="si-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2"/></svg></div>
+        <div class="si-content"><div class="si-title">安全验证方式</div><div class="si-desc">当前：人脸识别，若验证方强制要求人脸验证将自动匹配</div></div>
+        <div class="si-right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div>
+      </div>
+    </div>
+
+    <div class="section-title">隐私与披露</div>
+    <div class="group">
+      <div class="setting-item">
+        <div class="si-icon purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg></div>
+        <div class="si-content"><div class="si-title">隐私保护验证</div><div class="si-desc">打开后默认按不透露原始数据方式提供属性验证</div></div>
+        <div class="switch on" onclick="toggleSwitch(this)"></div>
+      </div>
+      <div class="setting-item" onclick="location.href='auth-history.html'">
+        <div class="si-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/></svg></div>
+        <div class="si-content"><div class="si-title">授权历史记录</div><div class="si-desc">查看所有凭证授权记录</div></div>
+        <div class="si-right"><span class="si-val">1 条</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div>
+      </div>
+      <div class="setting-item" onclick="location.href='abnormal-list.html'">
+        <div class="si-icon warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+        <div class="si-content"><div class="si-title">异常访问拦截</div><div class="si-desc">本月已拦截 1 次可疑授权</div></div>
+        <div class="si-right"><span class="si-val">1 次</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div>
+      </div>
+    </div>
+
+    <div class="section-title">通用</div>
+    <div class="group">
+      <div class="setting-item" onclick="showToast('使用指南 / 问题反馈')">
+        <div class="si-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+        <div class="si-content"><div class="si-title">帮助与反馈</div><div class="si-desc">使用指南 / 问题反馈</div></div>
+        <div class="si-right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div>
+      </div>
+      <div class="setting-item" onclick="logout()">
+        <div class="si-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></div>
+        <div class="si-content"><div class="si-title">退出登录</div><div class="si-desc">退出当前账号，返回登录页</div></div>
+        <div class="si-right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div>
+      </div>
+      <div class="setting-item setting-danger" onclick="openDeleteConfirm()">
+        <div class="si-icon danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg></div>
+        <div class="si-content"><div class="si-title" style="color:var(--danger);">注销身份</div><div class="si-desc">注销后将清除所有标识与凭证</div></div>
+        <div class="si-right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div>
+      </div>
+    </div>
+    <div class="app-version">分布式数字身份钱包 v1.0.0<br>基于 W3C DID/VC/VP 标准 · 国密算法</div>
+    </div><!-- /loggedInSettings -->
+
+    <div id="guestSettingsContent"></div>
+  </div>
+
+  <div class="tabbar">
+    <a href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>身份</a>
+    <a href="credentials.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></svg>凭证</a>
+    <a href="settings.html" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>我的</a>
+  </div>
+
+  <!-- 助记词弹层 -->
+  <div class="modal-mask" id="mnemonicMask" style="align-items:flex-end;" onclick="if(event.target===this)closeMnemonic()">
+    <div class="mnemonic-sheet">
+      <h3 style="font-size:18px;font-weight:600;text-align:center;margin-bottom:6px;">备份助记词</h3>
+      <div style="text-align:center;font-size:12px;color:var(--text-2);">12 个单词用于恢复身份，请抄写保管</div>
+      <div class="mnemonic-warn-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span><b>请勿截图、拍照或通过网络传输。</b>任何人都不会向您索要助记词，请仅离线抄写保管。</span></div>
+      <div class="mnemonic-grid mnemonic-masked" id="mnemonicGrid"></div>
+      <button class="btn btn-secondary btn-block" style="margin-bottom:8px;" onclick="revealMnemonic()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>长按显示助记词</button>
+      <button class="btn btn-secondary btn-block" style="margin-bottom:8px;" onclick="copyMnemonic()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>复制到本地</button>
+      <button class="btn btn-secondary btn-block" style="margin-bottom:8px;" onclick="entrustKey()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7v10c0 5 4 9 10 11 6-2 10-6 10-11V7l-10-5z"/><path d="M9 12l2 2 4-4"/></svg>私钥托管</button>
+      <button class="btn btn-primary btn-block" onclick="confirmBackup()">我已抄写保管</button>
+    </div>
+  </div>
+
+  <!-- 安全验证方式弹层 -->
+  <div class="modal-mask" id="securityMask" onclick="if(event.target===this)closeSecurity()">
+    <div class="modal-sheet">
+      <div style="width:36px;height:4px;background:var(--divider);border-radius:999px;margin:0 auto 14px;"></div>
+      <div style="padding:0 20px 14px;display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="font-size:18px;font-weight:600;">安全验证方式</h3>
+        <button class="close-btn" onclick="closeSecurity()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div style="padding:0 20px;">
+        <div style="padding:14px 0;display:flex;align-items:center;gap:12px;border-top:1px solid var(--divider);">
+          <div class="si-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2"/></svg></div>
+          <div style="flex:1;"><div style="font-size:14px;font-weight:500;">面容 ID / 人脸识别</div><div style="font-size:12px;color:var(--text-2);margin-top:2px;">已验证方强制要求人脸验证时自动匹配本机面容</div></div>
+          <div class="switch on" onclick="toggleSwitch(this)"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 授权历史弹层 -->
+  <div class="modal-mask" id="authHistoryMask" onclick="if(event.target===this)closeAuthHistory()">
+    <div class="full-sheet">
+      <div style="width:36px;height:4px;background:var(--divider);border-radius:999px;margin:0 auto 14px;"></div>
+      <div style="padding:0 20px 14px;display:flex;justify-content:space-between;align-items:center;"><h3 style="font-size:18px;font-weight:600;">授权历史记录</h3><button class="close-btn" onclick="closeAuthHistory()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+      <!-- 列表 -->
+      <div class="list-item" onclick="openAuthDetail()">
+        <div class="li-ic green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><path d="M21 12c0 5-3.5 7.5-8.5 9.5C7.5 19.5 4 17 4 12V6l8-3 8 3v6z"/></svg></div>
+        <div class="li-info"><div class="li-title">锦江之星酒店 · 出示身份凭证</div><div class="li-desc">姓名 + 证件类型 + 身份证号 + 是否成年</div></div>
+        <div><div class="li-status success">已完成</div><div class="li-meta" style="margin-top:2px;">10:24</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 授权详情弹层 -->
+  <div class="modal-mask" id="authDetailMask" onclick="if(event.target===this)closeAuthDetail()">
+    <div class="full-sheet">
+      <div style="width:36px;height:4px;background:var(--divider);border-radius:999px;margin:0 auto 14px;"></div>
+      <div style="padding:0 20px 14px;display:flex;justify-content:space-between;align-items:center;"><h3 style="font-size:18px;font-weight:600;">授权详情</h3><button class="close-btn" onclick="closeAuthDetail()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+      <div class="detail-section">
+        <div class="detail-row"><span class="dr-k">验证方</span><span class="dr-v">锦江之星酒店（西湖店）</span></div>
+        <div class="detail-row"><span class="dr-k">授权时间</span><span class="dr-v">2026-06-24 10:24:08</span></div>
+        <div class="detail-row"><span class="dr-k">使用凭证</span><span class="dr-v">居民身份凭证</span></div>
+        <div class="detail-row"><span class="dr-k">已披露信息</span><span class="dr-v" style="max-width:70%;">姓名 · 证件类型 · 身份证号 · 是否成年</span></div>
+        <div class="detail-row"><span class="dr-k">隐私保护验证</span><span class="dr-v green">是否年满18岁（不暴露出生日期）</span></div>
+        <div class="detail-row"><span class="dr-k">授权方式</span><span class="dr-v">隐私保护验证 + 私钥签名</span></div>
+        <div class="detail-row"><span class="dr-k">交易哈希</span><span class="dr-v" style="font-family:ui-monospace,monospace;font-size:11px;">0x7f3a...b92e</span></div>
+        <div class="detail-row"><span class="dr-k">状态</span><span class="dr-v green">已完成核验</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 异常拦截列表弹层 -->
+  <div class="modal-mask" id="abnormalMask" onclick="if(event.target===this)closeAbnormal()">
+    <div class="full-sheet">
+      <div style="width:36px;height:4px;background:var(--divider);border-radius:999px;margin:0 auto 14px;"></div>
+      <div style="padding:0 20px 14px;display:flex;justify-content:space-between;align-items:center;"><h3 style="font-size:18px;font-weight:600;">异常访问拦截</h3><button class="close-btn" onclick="closeAbnormal()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+      <div class="list-item" onclick="openAbnormalDetail()">
+        <div class="li-ic red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+        <div class="li-info"><div class="li-title">未知网站请求身份证号</div><div class="li-desc">来源IP：192.168.1.105 · 浙江杭州</div></div>
+        <div><div class="li-status blocked">已拦截</div><div class="li-meta" style="margin-top:2px;">10:24</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 异常详情弹层 -->
+  <div class="modal-mask" id="abnormalDetailMask" onclick="if(event.target===this)closeAbnormalDetail()">
+    <div class="full-sheet">
+      <div style="width:36px;height:4px;background:var(--divider);border-radius:999px;margin:0 auto 14px;"></div>
+      <div style="padding:0 20px 14px;display:flex;justify-content:space-between;align-items:center;"><h3 style="font-size:18px;font-weight:600;">异常详情</h3><button class="close-btn" onclick="closeAbnormalDetail()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+      <div class="detail-section">
+        <div class="detail-row"><span class="dr-k">请求来源</span><span class="dr-v">192.168.1.105</span></div>
+        <div class="detail-row"><span class="dr-k">归属地</span><span class="dr-v">浙江省杭州市</span></div>
+        <div class="detail-row"><span class="dr-k">请求时间</span><span class="dr-v">2026-06-24 10:24:08</span></div>
+        <div class="detail-row"><span class="dr-k">请求字段</span><span class="dr-v" style="max-width:70%;">姓名 · 身份证号 · 出生日期</span></div>
+        <div class="detail-row"><span class="dr-k">拦截原因</span><span class="dr-v">未在授权白名单</span></div>
+        <div class="detail-row"><span class="dr-k">处理结果</span><span class="dr-v green">已自动拦截</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 注销确认弹层 -->
+  <div class="modal-mask" id="deleteMask" style="align-items:center;justify-content:center;" onclick="if(event.target===this)closeDelete()">
+    <div class="confirm-box">
+      <div class="confirm-ic" style="background:var(--danger-bg);color:var(--danger);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+      <div class="confirm-title">确定注销身份？</div>
+      <div class="confirm-desc">注销后您的 DID 和所有凭证将被隐藏。已上链的存证记录不可删除，但钱包中将不可见。可重新注册。</div>
+      <div class="confirm-actions"><button class="btn btn-secondary" onclick="closeDelete()">取消</button><button class="btn" style="background:var(--danger);color:#fff;" onclick="confirmDelete()">确认注销</button></div>
+    </div>
+  </div>
+
+  <!-- 私钥托管确认 -->
+  <div class="modal-mask" id="entrustMask" style="align-items:center;justify-content:center;">
+    <div class="confirm-box">
+      <div class="confirm-ic" style="background:var(--police-blue-soft);color:var(--police-blue);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7v10c0 5 4 9 10 11 6-2 10-6 10-11V7l-10-5z"/><path d="M9 12l2 2 4-4"/></svg></div>
+      <div class="confirm-title">私钥托管</div>
+      <div class="confirm-desc">私钥将加密托管至云端，仅您可解密，确保身份可恢复。确认托管？</div>
+      <div class="confirm-actions"><button class="btn btn-secondary" onclick="closeEntrust()">取消</button><button class="btn btn-primary" onclick="confirmEntrust()">确认托管</button></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+  function toggleSwitch(el) { el.classList.toggle('on'); showToast(el.classList.contains('on') ? '已开启' : '已关闭'); }
+
+  // 助记词
+  const mnemonicWords = ['orbit','sunset','cascade','velvet','emerald','quartz','harbor','silent','meadow','crystal','aurora','summit'];
+  function openMnemonic() {
+    const grid = document.getElementById('mnemonicGrid');
+    grid.innerHTML = mnemonicWords.map((w, i) => `<div class="mnemonic-word"><span class="num">${i+1}</span>${w}</div>`).join('');
+    grid.classList.add('mnemonic-masked');
+    document.getElementById('mnemonicMask').classList.add('show');
+  }
+  function closeMnemonic() { document.getElementById('mnemonicMask').classList.remove('show'); }
+  function revealMnemonic() { document.getElementById('mnemonicGrid').classList.toggle('mnemonic-masked'); }
+  function copyMnemonic() {
+    navigator.clipboard.writeText(mnemonicWords.join(' ')).catch(()=>{});
+    showToast('助记词已复制到剪贴板');
+  }
+  let revealed = false;
+  function confirmBackup() {
+    closeMnemonic(); showToast('助记词备份已确认');
+    const tag = document.querySelector('.si-title .danger-tag');
+    if (tag) { tag.textContent = '已备份'; tag.style.color = 'var(--success)'; }
+  }
+  function entrustKey() { closeMnemonic(); setTimeout(()=>document.getElementById('entrustMask').classList.add('show'),300); }
+  function closeEntrust() { document.getElementById('entrustMask').classList.remove('show'); }
+  function confirmEntrust() {
+    closeEntrust();
+    showToast('私钥托管成功');
+  }
+
+  // 安全验证方式
+  function openSecurityMethod() { document.getElementById('securityMask').classList.add('show'); }
+  function closeSecurity() { document.getElementById('securityMask').classList.remove('show'); }
+
+  // 授权历史
+  function openAuthHistory() { document.getElementById('authHistoryMask').classList.add('show'); }
+  function closeAuthHistory() { document.getElementById('authHistoryMask').classList.remove('show'); }
+  function openAuthDetail() { closeAuthHistory(); setTimeout(()=>document.getElementById('authDetailMask').classList.add('show'),200); }
+  function closeAuthDetail() { document.getElementById('authDetailMask').classList.remove('show'); }
+
+  // 异常拦截
+  function openAbnormalList() { document.getElementById('abnormalMask').classList.add('show'); }
+  function closeAbnormal() { document.getElementById('abnormalMask').classList.remove('show'); }
+  function openAbnormalDetail() { closeAbnormal(); setTimeout(()=>document.getElementById('abnormalDetailMask').classList.add('show'),200); }
+  function closeAbnormalDetail() { document.getElementById('abnormalDetailMask').classList.remove('show'); }
+
+  // 注销
+  function openDeleteConfirm() { document.getElementById('deleteMask').classList.add('show'); }
+  function closeDelete() { document.getElementById('deleteMask').classList.remove('show'); }
+  function confirmDelete() {
+    closeDelete(); showToast('身份已注销');
+    localStorage.removeItem('did_logged_in');
+    setTimeout(()=>location.href='index.html',600);
+  }
+
+  // 退出登录
+  function logout() {
+    localStorage.removeItem('did_logged_in');
+    showToast('已退出登录');
+    setTimeout(()=>location.href='index.html',400);
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(t._tid); t._tid = setTimeout(() => t.classList.remove('show'), 1800);
+  }
+
+  function initSettingsAuth() {
+    const loggedIn = localStorage.getItem('did_logged_in') === 'true';
+    const li = document.getElementById('loggedInSettings');
+    const gc = document.getElementById('guestSettingsContent');
+    if (loggedIn) { if(li)li.style.display=''; if(gc)gc.style.display='none'; }
+    else { if(li)li.style.display='none'; if(gc){gc.style.display='';gc.innerHTML='<div class="onboarding-card"><div class="oc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div><h2>请先注册数字身份</h2><p>注册后即可管理密钥、备份助记词、<br>设置安全验证方式。</p><button class="btn btn-primary btn-block" onclick="location.href=\'register.html\'">立即注册</button><button class="btn btn-secondary btn-block" onclick="location.href=\'register.html?login=1\'">我有账号，去登录</button></div>';} }
+  }
+  initSettingsAuth();
+</script>
+</body>
+</html>

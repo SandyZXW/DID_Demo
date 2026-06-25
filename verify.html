@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>扫码授权 · 数字身份钱包</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+  .stage { display: none; flex: 1; flex-direction: column; }
+  .stage.active { display: flex; }
+
+  /* ============ Stage 1: 扫码 ============ */
+  .scan-stage { background: #000; color: #fff; position: relative; align-items: center; justify-content: center; }
+  .scan-topbar { position: absolute; top: 44px; left: 0; right: 0; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; z-index: 5; }
+  .scan-topbar button { width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,0.15); border: none; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .scan-topbar button svg { width: 20px; height: 20px; }
+  .scan-title { font-size: 16px; font-weight: 600; }
+  .scan-frame { width: 230px; height: 230px; position: relative; border-radius: 18px; overflow: hidden; }
+  .scan-corner { position: absolute; width: 28px; height: 28px; border: 3px solid var(--police-blue-2); }
+  .scan-corner.tl { top: 0; left: 0; border-right: none; border-bottom: none; border-radius: 8px 0 0 0; }
+  .scan-corner.tr { top: 0; right: 0; border-left: none; border-bottom: none; border-radius: 0 8px 0 0; }
+  .scan-corner.bl { bottom: 0; left: 0; border-right: none; border-top: none; border-radius: 0 0 0 8px; }
+  .scan-corner.br { bottom: 0; right: 0; border-left: none; border-top: none; border-radius: 0 0 8px 0; }
+  .scan-bg { position: absolute; inset: 0; background: radial-gradient(circle at 30% 30%, rgba(27,95,176,0.3) 0%, transparent 50%), radial-gradient(circle at 70% 70%, rgba(46,125,50,0.25) 0%, transparent 50%), linear-gradient(135deg, #1a2a3a 0%, #0a1520 100%); }
+  .mock-qr { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 110px; height: 110px; background: #fff; border-radius: 6px; padding: 6px; opacity: 0.95; }
+  .mock-qr svg { width: 100%; height: 100%; }
+  .scan-line { position: absolute; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--police-blue-2), transparent); box-shadow: 0 0 12px var(--police-blue-2); animation: scanMove 2s ease-in-out infinite; }
+  @keyframes scanMove { 0%, 100% { top: 8%; } 50% { top: 92%; } }
+  .scan-hint { position: absolute; bottom: 150px; left: 0; right: 0; text-align: center; font-size: 13px; color: rgba(255,255,255,0.85); }
+  .scan-actions { position: absolute; bottom: 60px; left: 0; right: 0; display: flex; justify-content: center; gap: 40px; }
+  .scan-action { display: flex; flex-direction: column; align-items: center; gap: 6px; color: #fff; font-size: 11px; background: none; border: none; cursor: pointer; font-family: inherit; }
+  .scan-action .sa-ic { width: 48px; height: 48px; border-radius: 50%; background: rgba(255,255,255,0.15); display: flex; align-items: center; justify-content: center; }
+  .scan-action .sa-ic svg { width: 22px; height: 22px; }
+
+  /* ============ Stage 2: 凭证匹配选择 ============ */
+  .match-stage { background: var(--bg); }
+  .match-header { padding: 14px 20px 0; display: flex; align-items: center; gap: 12px; }
+  .match-back { width: 32px; height: 32px; border-radius: 50%; background: var(--bg-card); border: none; display: flex; align-items: center; justify-content: center; color: var(--text-1); cursor: pointer; }
+  .match-back svg { width: 18px; height: 18px; }
+  .scene-card { margin: 14px 16px 16px; background: linear-gradient(135deg, #0F3D6E 0%, #1B5FB0 100%); border-radius: 16px; padding: 16px; color: #fff; }
+  .scene-name { font-size: 16px; font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+  .scene-name svg { width: 16px; height: 16px; }
+  .scene-req { font-size: 12px; opacity: 0.9; line-height: 1.6; }
+  .scene-req b { font-weight: 600; }
+  .scene-tags { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .scene-tag { font-size: 11px; background: rgba(255,255,255,0.2); padding: 3px 8px; border-radius: 999px; }
+
+  /* ============ Stage 3: 授权字段 ============ */
+  .auth-stage { background: var(--bg); overflow: hidden; min-height: 0; }
+  .auth-header { padding: 14px 20px 0; display: flex; align-items: center; gap: 12px; }
+  .auth-back { width: 32px; height: 32px; border-radius: 50%; background: var(--bg-card); border: none; display: flex; align-items: center; justify-content: center; color: var(--text-1); cursor: pointer; }
+  .auth-back svg { width: 18px; height: 18px; }
+  .verifier-card { margin: 14px 16px 14px; background: linear-gradient(135deg, #0F3D6E 0%, #1B5FB0 100%); border-radius: 16px; padding: 16px; color: #fff; display: flex; align-items: center; gap: 14px; }
+  .verifier-logo { width: 48px; height: 48px; border-radius: 12px; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .verifier-logo svg { width: 26px; height: 26px; }
+  .verifier-info { flex: 1; }
+  .verifier-name { font-size: 16px; font-weight: 600; }
+  .verifier-meta { font-size: 12px; opacity: 0.85; margin-top: 3px; display: flex; align-items: center; gap: 4px; }
+  .verifier-meta svg { width: 12px; height: 12px; }
+  .selected-cred-bar { margin: 0 16px 14px; background: var(--police-blue-soft); border-radius: 10px; padding: 10px 12px; font-size: 12px; color: var(--police-blue); display: flex; align-items: center; gap: 8px; }
+  .selected-cred-bar svg { width: 16px; height: 16px; flex-shrink: 0; }
+  .auth-tip { margin: 0 16px 14px; background: var(--police-blue-soft); border-radius: 10px; padding: 10px 12px; font-size: 12px; color: var(--police-blue); display: flex; gap: 8px; line-height: 1.5; }
+  .auth-tip svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 1px; }
+  .auth-section-title { margin: 0 20px 8px; font-size: 13px; font-weight: 600; color: var(--text-1); display: flex; justify-content: space-between; align-items: center; }
+  .auth-section-title .selected-count { font-size: 12px; color: var(--police-blue); font-weight: 600; }
+  .field-list { margin: 0 16px; background: var(--bg); border-radius: 14px; box-shadow: var(--shadow-card); overflow: hidden; }
+  .field-item { display: flex; align-items: center; gap: 12px; padding: 14px 14px; }
+  .field-item + .field-item { border-top: 1px solid var(--divider); }
+  .field-info { flex: 1; min-width: 0; }
+  .field-name { font-size: 14px; color: var(--text-1); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .field-value { font-size: 12px; color: var(--text-2); margin-top: 3px; }
+  .field-value.masked { font-family: ui-monospace, monospace; color: var(--text-2); }
+  .field-tag { font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 600; }
+  .field-tag.sensitive { background: var(--warn-bg); color: var(--warn); }
+  .field-tag.required { background: var(--police-blue-soft); color: var(--police-blue); }
+
+  /* 隐私保护验证说明卡 */
+  .privacy-row { margin: 14px 16px 0; background: var(--success-bg); border: 1px solid #C8E6C9; border-radius: 12px; padding: 12px 14px; display: flex; align-items: flex-start; gap: 12px; }
+  .privacy-ic { width: 36px; height: 36px; border-radius: 10px; background: var(--success); color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .privacy-ic svg { width: 20px; height: 20px; }
+  .privacy-info { flex: 1; }
+  .privacy-title { font-size: 13px; font-weight: 600; color: var(--success); }
+  .privacy-desc { font-size: 11px; color: #1B5E20; margin-top: 2px; line-height: 1.4; }
+
+  .auth-footer { flex-shrink: 0; padding: 14px 16px 20px; background: var(--bg); border-top: 1px solid var(--divider); }
+  .auth-summary { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-2); margin-bottom: 12px; }
+  .auth-summary b { color: var(--text-1); font-weight: 600; }
+  .confirm-auth-btn { width: 100%; background: var(--police-blue); color: #fff; border: none; border-radius: 14px; padding: 15px; font-size: 15px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; font-family: inherit; box-shadow: 0 6px 18px rgba(15, 61, 110, 0.3); }
+  .confirm-auth-btn:active { transform: scale(0.98); }
+  .confirm-auth-btn svg { width: 18px; height: 18px; }
+
+  /* ============ Stage 4: 人脸验证 ============ */
+  .face-stage { background: linear-gradient(180deg, #0F3D6E 0%, #1A2A45 100%); color: #fff; align-items: center; justify-content: center; padding: 0 30px; text-align: center; }
+  .face-frame { width: 200px; height: 200px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.3); position: relative; margin-bottom: 30px; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.05); }
+  .face-frame::before { content: ""; position: absolute; inset: 10px; border-radius: 50%; border: 2px dashed rgba(255,255,255,0.4); animation: spin 8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .face-frame svg { width: 90px; height: 90px; color: rgba(255,255,255,0.9); }
+  .face-scan-line { position: absolute; left: 10%; right: 10%; height: 3px; background: linear-gradient(90deg, transparent, #4DA3FF, transparent); box-shadow: 0 0 16px #4DA3FF; animation: faceScan 2s ease-in-out infinite; border-radius: 999px; }
+  @keyframes faceScan { 0%, 100% { top: 15%; } 50% { top: 85%; } }
+  .face-title { font-size: 20px; font-weight: 600; margin-bottom: 8px; }
+  .face-sub { font-size: 13px; opacity: 0.85; line-height: 1.6; margin-bottom: 30px; }
+  .face-prog-wrap { width: 100%; max-width: 260px; margin: 0 auto 16px; }
+  .face-prog-bar { height: 6px; background: rgba(255,255,255,0.15); border-radius: 999px; overflow: hidden; }
+  .face-prog-fill { height: 100%; width: 0; background: linear-gradient(90deg, #4DA3FF, #2E7D32); border-radius: 999px; transition: width .25s; }
+  .face-prog-text { font-size: 13px; margin-top: 10px; opacity: 0.9; font-family: ui-monospace, monospace; }
+  .face-cancel { margin-top: 30px; background: rgba(255,255,255,0.12); color: #fff; border: none; border-radius: 999px; padding: 10px 28px; font-size: 13px; cursor: pointer; font-family: inherit; }
+
+  /* ============ Stage 5: 完成 ============ */
+  .done-stage { background: var(--bg); align-items: center; justify-content: center; padding: 40px 30px; text-align: center; }
+  .done-ic { width: 100px; height: 100px; border-radius: 50%; background: var(--success-bg); color: var(--success); display: flex; align-items: center; justify-content: center; margin-bottom: 24px; animation: popIn .4s ease; }
+  @keyframes popIn { from { transform: scale(0.5); opacity: 0;} to { transform: scale(1); opacity: 1;}}
+  .done-ic svg { width: 56px; height: 56px; }
+  .done-title { font-size: 20px; font-weight: 600; margin-bottom: 8px; }
+  .done-sub { font-size: 13px; color: var(--text-2); line-height: 1.6; margin-bottom: 24px; }
+  .done-info-card { width: 100%; background: var(--bg-card); border-radius: 14px; padding: 16px; margin-bottom: 24px; text-align: left; }
+  .done-info-row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 13px; }
+  .done-info-row + .done-info-row { border-top: 1px solid var(--divider); }
+  .done-info-row .k { color: var(--text-2); }
+  .done-info-row .v { color: var(--text-1); font-weight: 500; }
+  .done-info-row .v.green { color: var(--success); }
+  .done-btn { width: 100%; background: var(--police-blue); color: #fff; border: none; border-radius: 14px; padding: 14px; font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit; }
+  .done-btn:active { transform: scale(0.98); }
+
+  .toast { position: absolute; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(20px); background: rgba(26, 34, 51, 0.92); color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; z-index: 100; white-space: nowrap; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="device-frame">
+
+  <div class="status-bar" id="statusBar">
+    <span>9:41</span>
+    <div class="status-icons">
+      <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><rect x="0" y="8" width="2.5" height="4" rx="0.5"/><rect x="3.5" y="6" width="2.5" height="6" rx="0.5"/><rect x="7" y="3.5" width="2.5" height="8.5" rx="0.5"/><rect x="10.5" y="1" width="2.5" height="11" rx="0.5"/></svg>
+      <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><path d="M8 2.5c2.5 0 4.8 1 6.5 2.6l-1.3 1.4A7.5 7.5 0 0 0 8 4.5a7.5 7.5 0 0 0-5.2 2L1.5 5.1A9.5 9.5 0 0 1 8 2.5zm0 3c1.7 0 3.2.6 4.4 1.7l-1.3 1.4A4 4 0 0 0 8 7.5c-1.1 0-2.2.4-3 1.1L3.6 7.2A6 6 0 0 1 8 5.5zm0 3c.9 0 1.7.3 2.3.9L8 11.5l-2.3-2.1c.6-.6 1.4-.9 2.3-.9z"/></svg>
+      <svg width="22" height="12" viewBox="0 0 22 12" fill="none"><rect x="0.5" y="0.5" width="18" height="11" rx="2.5" stroke="currentColor" opacity="0.4"/><rect x="2" y="2" width="14" height="8" rx="1.2" fill="currentColor"/><rect x="19.5" y="4" width="1.5" height="4" rx="0.5" fill="currentColor" opacity="0.4"/></svg>
+    </div>
+  </div>
+
+  <!-- ========== Stage 1: 扫码 ========== -->
+  <div class="stage scan-stage active" id="stage1">
+    <div class="scan-topbar">
+      <button onclick="goHome()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      <span class="scan-title">扫码授权</span>
+      <button onclick="showToast('已开启闪光灯')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></button>
+    </div>
+    <div class="scan-frame">
+      <div class="scan-bg"></div>
+      <div class="scan-corner tl"></div><div class="scan-corner tr"></div><div class="scan-corner bl"></div><div class="scan-corner br"></div>
+      <div class="scan-line"></div>
+      <div class="mock-qr">
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+          <rect width="100" height="100" fill="#fff"/>
+          <g fill="#0F3D6E">
+            <rect x="2" y="2" width="22" height="22"/><rect x="6" y="6" width="14" height="14" fill="#fff"/><rect x="9" y="9" width="8" height="8"/>
+            <rect x="76" y="2" width="22" height="22"/><rect x="80" y="6" width="14" height="14" fill="#fff"/><rect x="83" y="9" width="8" height="8"/>
+            <rect x="2" y="76" width="22" height="22"/><rect x="6" y="80" width="14" height="14" fill="#fff"/><rect x="9" y="83" width="8" height="8"/>
+            <rect x="30" y="4" width="4" height="4"/><rect x="40" y="4" width="4" height="4"/><rect x="52" y="4" width="4" height="4"/><rect x="62" y="4" width="4" height="4"/>
+            <rect x="34" y="12" width="4" height="4"/><rect x="46" y="12" width="4" height="4"/><rect x="58" y="12" width="4" height="4"/><rect x="70" y="12" width="4" height="4"/>
+            <rect x="30" y="20" width="4" height="4"/><rect x="42" y="20" width="4" height="4"/><rect x="56" y="20" width="4" height="4"/><rect x="66" y="20" width="4" height="4"/>
+            <rect x="4" y="30" width="4" height="4"/><rect x="14" y="30" width="4" height="4"/><rect x="26" y="30" width="4" height="4"/><rect x="36" y="30" width="4" height="4"/><rect x="48" y="30" width="4" height="4"/><rect x="60" y="30" width="4" height="4"/><rect x="72" y="30" width="4" height="4"/><rect x="86" y="30" width="4" height="4"/>
+            <rect x="10" y="38" width="4" height="4"/><rect x="22" y="38" width="4" height="4"/><rect x="34" y="38" width="4" height="4"/><rect x="46" y="38" width="4" height="4"/><rect x="58" y="38" width="4" height="4"/><rect x="70" y="38" width="4" height="4"/><rect x="82" y="38" width="4" height="4"/>
+            <rect x="4" y="46" width="4" height="4"/><rect x="16" y="46" width="4" height="4"/><rect x="28" y="46" width="4" height="4"/><rect x="40" y="46" width="4" height="4"/><rect x="52" y="46" width="4" height="4"/><rect x="64" y="46" width="4" height="4"/><rect x="78" y="46" width="4" height="4"/><rect x="90" y="46" width="4" height="4"/>
+            <rect x="10" y="54" width="4" height="4"/><rect x="22" y="54" width="4" height="4"/><rect x="34" y="54" width="4" height="4"/><rect x="46" y="54" width="4" height="4"/><rect x="58" y="54" width="4" height="4"/><rect x="70" y="54" width="4" height="4"/><rect x="82" y="54" width="4" height="4"/>
+            <rect x="4" y="62" width="4" height="4"/><rect x="16" y="62" width="4" height="4"/><rect x="28" y="62" width="4" height="4"/><rect x="42" y="62" width="4" height="4"/><rect x="54" y="62" width="4" height="4"/><rect x="66" y="62" width="4" height="4"/><rect x="80" y="62" width="4" height="4"/>
+            <rect x="30" y="70" width="4" height="4"/><rect x="42" y="70" width="4" height="4"/><rect x="56" y="70" width="4" height="4"/><rect x="68" y="70" width="4" height="4"/><rect x="82" y="70" width="4" height="4"/>
+            <rect x="34" y="78" width="4" height="4"/><rect x="46" y="78" width="4" height="4"/><rect x="58" y="78" width="4" height="4"/><rect x="70" y="78" width="4" height="4"/><rect x="84" y="78" width="4" height="4"/>
+            <rect x="30" y="86" width="4" height="4"/><rect x="44" y="86" width="4" height="4"/><rect x="56" y="86" width="4" height="4"/><rect x="68" y="86" width="4" height="4"/><rect x="80" y="86" width="4" height="4"/>
+            <rect x="34" y="92" width="4" height="4"/><rect x="46" y="92" width="4" height="4"/><rect x="58" y="92" width="4" height="4"/><rect x="70" y="92" width="4" height="4"/><rect x="84" y="92" width="4" height="4"/>
+          </g>
+        </svg>
+      </div>
+    </div>
+    <div class="scan-hint">将场景码放入框内，即可自动扫描</div>
+    <div class="scan-actions">
+      <button class="scan-action" onclick="showToast('相册选择二维码')"><div class="sa-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></div>相册</button>
+      <button class="scan-action" onclick="simulateScan()"><div class="sa-ic" style="background:var(--police-blue-2);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><line x1="14" y1="14" x2="14" y2="14"/></svg></div>模拟扫描</button>
+      <button class="scan-action" onclick="showToast('我的二维码')"><div class="sa-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg></div>我的码</button>
+    </div>
+  </div>
+
+  <!-- ========== Stage 2: 凭证匹配选择 ========== -->
+  <div class="stage match-stage" id="stage2">
+    <div class="match-header">
+      <button class="match-back" onclick="goStage(1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></button>
+      <span style="font-size:16px;font-weight:600;flex:1;">选择凭证</span>
+    </div>
+    <div class="page" style="padding-bottom:0;">
+      <div class="scene-card">
+        <div class="scene-name">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4M9 9v.01M9 13v.01M9 17v.01"/></svg>
+          酒店住宿场景
+        </div>
+        <div class="scene-req">该场景需要验证以下信息：<b>姓名、证件类型、身份证号、是否年满18岁</b></div>
+        <div class="scene-tags">
+          <span class="scene-tag">住宿服务</span>
+          <span class="scene-tag">实名核验</span>
+          <span class="scene-tag">年龄验证</span>
+        </div>
+      </div>
+
+      <div style="padding:0 20px 8px;font-size:13px;font-weight:600;color:var(--text-1);">以下凭证可满足场景需求</div>
+      <div id="matchList"></div>
+
+      <div style="padding:14px 20px 4px;">
+        <div style="font-size:12px;color:var(--text-2);line-height:1.6;display:flex;gap:6px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:1px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          <span>系统已根据场景需求自动匹配凭证。匹配度越高，说明该凭证能覆盖更多场景所需字段。选择后可对每个字段选择披露方式。</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== Stage 3: 授权字段选择 ========== -->
+  <div class="stage auth-stage" id="stage3">
+    <div class="auth-header">
+      <button class="auth-back" onclick="goStage(2)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></button>
+      <span style="font-size:16px;font-weight:600;flex:1;">授权信息</span>
+    </div>
+    <div class="page" style="padding-bottom:0; min-height:0; overflow-y:auto;">
+      <div class="verifier-card">
+        <div class="verifier-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4M9 9v.01M9 13v.01M9 17v.01"/></svg></div>
+        <div class="verifier-info">
+          <div class="verifier-name">锦江之星酒店（西湖店）</div>
+          <div class="verifier-meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>已通过资质核验 · 住宿服务</div>
+        </div>
+      </div>
+
+      <div class="selected-cred-bar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M14 10h4M14 14h4M5 16c0-1.5 2-2.5 4-2.5s4 1 4 2.5"/></svg>
+        <span>使用凭证：<b id="selectedCredName">居民身份凭证</b></span>
+      </div>
+
+      <div class="auth-tip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        <span>酒店请求以下信息以办理入住。<b>请确认每项的披露方式：明文披露或隐私保护验证。</b></span>
+      </div>
+
+      <div class="auth-section-title">
+        场景方请求的信息
+        <span class="selected-count" id="selectedCount">已选 4 项</span>
+      </div>
+
+      <div class="field-list" id="authFieldList"></div>
+
+      <div class="privacy-row">
+        <div class="privacy-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7v10c0 5 4 9 10 11 6-2 10-6 10-11V7l-10-5z"/><path d="M9 12l2 2 4-4"/></svg></div>
+        <div class="privacy-info">
+          <div class="privacy-title">隐私保护验证已启用</div>
+          <div class="privacy-desc">标注「隐私保护」的字段将通过密码学方式验证属性成立，<b>不透露原始数据</b>。</div>
+        </div>
+      </div>
+
+      <div style="padding:14px 16px 4px;">
+        <div style="font-size:12px;color:var(--text-2);line-height:1.6;display:flex;gap:6px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:1px;"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span>本次授权将使用您的私钥签名，仅授权方（锦江之星）可验证，且不可追溯至本钱包。</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="auth-footer">
+      <div class="auth-summary">
+        <span>本次将披露：<b id="sumFields">姓名 + 证件类型 + 身份证号 + 是否成年</b></span>
+        <span><b id="sumCount">4</b> 项</span>
+      </div>
+      <button class="confirm-auth-btn" onclick="startFaceVerify()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><path d="M21 12c0 5-3.5 7.5-8.5 9.5C7.5 19.5 4 17 4 12V6l8-3 8 3v6z"/></svg>
+        确认授权（需人脸验证）
+      </button>
+    </div>
+  </div>
+
+  <!-- ========== Stage 4: 人脸验证 ========== -->
+  <div class="stage face-stage" id="stage4">
+    <div class="face-frame">
+      <div class="face-scan-line"></div>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="9" cy="10" r="1"/><circle cx="15" cy="10" r="1"/><path d="M9 15c1 1 2 1.5 3 1.5s2-.5 3-1.5"/></svg>
+    </div>
+    <div class="face-title" id="faceTitle">正在识别面部</div>
+    <div class="face-sub" id="faceSub">请将面部正对屏幕，保持光线充足</div>
+    <div class="face-prog-wrap">
+      <div class="face-prog-bar"><div class="face-prog-fill" id="faceFill"></div></div>
+      <div class="face-prog-text" id="faceProgText">0%</div>
+    </div>
+    <button class="face-cancel" onclick="cancelFace()">取消</button>
+  </div>
+
+  <!-- ========== Stage 5: 完成 ========== -->
+  <div class="stage done-stage" id="stage5">
+    <div class="done-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+    <div class="done-title">授权成功</div>
+    <div class="done-sub">您的身份信息已加密发送至<br><b style="color:var(--text-1);">锦江之星酒店（西湖店）</b></div>
+    <div class="done-info-card">
+      <div class="done-info-row"><span class="k">使用凭证</span><span class="v">居民身份凭证</span></div>
+      <div class="done-info-row"><span class="k">已披露信息</span><span class="v">姓名 + 证件类型 + 身份证号 + 是否成年</span></div>
+      <div class="done-info-row"><span class="k">隐私保护验证</span><span class="v green">是否年满18岁（不暴露出生日期）</span></div>
+      <div class="done-info-row"><span class="k">授权时间</span><span class="v" id="doneTime">2026-06-24 10:24:08</span></div>
+      <div class="done-info-row"><span class="k">授权方式</span><span class="v">隐私保护验证 + 私钥签名</span></div>
+      <div class="done-info-row"><span class="k">交易哈希</span><span class="v" style="font-family:ui-monospace,monospace;font-size:11px;">0x7f3a...b92e</span></div>
+      <div class="done-info-row"><span class="k">状态</span><span class="v green">已完成核验</span></div>
+    </div>
+    <button class="done-btn" onclick="goHome()">完成</button>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+  // 场景码解析：场景类型 + 需求字段
+  const sceneData = {
+    sceneType: '酒店住宿',
+    requireFields: ['姓名', '证件类型', '身份证号', '是否年满18岁'],
+    verifier: '锦江之星酒店（西湖店）'
+  };
+
+  // 用户持有的凭证及其可验证字段
+  const userCreds = {
+    id: {
+      name: '居民身份凭证', issuer: '公安部户政管理', color: '#C62828',
+      coverFields: ['姓名', '证件类型', '身份证号', '是否年满18岁']
+    },
+    dl: {
+      name: '机动车驾驶证凭证', issuer: '公安部交管局', color: '#1B5FB0',
+      coverFields: ['姓名', '身份证号']
+    },
+    edu: {
+      name: '学历证书凭证', issuer: '教育部学信中心', color: '#6A1B9A',
+      coverFields: ['姓名']
+    }
+  };
+
+  // 计算匹配度
+  function calcMatch(cred) {
+    const total = sceneData.requireFields.length;
+    const covered = sceneData.requireFields.filter(f => cred.coverFields.includes(f)).length;
+    return Math.round(covered / total * 100);
+  }
+
+  // 渲染凭证匹配列表
+  function renderMatchList() {
+    const list = document.getElementById('matchList');
+    const entries = Object.entries(userCreds).map(([key, c]) => ({
+      key, ...c, match: calcMatch(c)
+    })).filter(e => e.match >= 50).sort((a, b) => b.match - a.match);
+
+    list.innerHTML = entries.map(e => `
+      <div class="match-card ${e.match === 100 ? 'recommended' : ''}" onclick="selectCred('${e.key}')">
+        <div class="match-card-head">
+          <div class="cred-ic" style="background:${e.color};width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;flex-shrink:0;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M14 10h4M14 14h4M5 16c0-1.5 2-2.5 4-2.5s4 1 4 2.5"/></svg>
+          </div>
+          <div class="match-card-info">
+            <div class="match-card-name">${e.name}${e.match === 100 ? ' <span class="badge-recommend"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>推荐</span>' : ''}</div>
+            <div class="match-card-issuer">${e.issuer}</div>
+          </div>
+        </div>
+        <div class="match-bar"><div class="match-bar-fill ${e.match === 100 ? 'full' : ''}" style="width:${e.match}%;"></div></div>
+        <div class="match-meta">
+          <span>可验证字段：${e.coverFields.join('、')}</span>
+          <span class="match-cover">${e.match}% 匹配</span>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  let selectedCredKey = null;
+
+  function selectCred(key) {
+    selectedCredKey = key;
+    document.getElementById('selectedCredName').textContent = userCreds[key].name;
+    renderAuthFields(key);
+    goStage(3);
+  }
+
+  // 场景方定义的字段（用户不可增删，只能选择披露方式）
+  function renderAuthFields(credKey) {
+    const cred = userCreds[credKey];
+    // 场景方要求的字段，结合凭证能力判断是否支持隐私保护验证
+    const fields = sceneData.requireFields.map(name => {
+      const zkpAvailable = (name === '是否年满18岁'); // 仅此字段支持隐私保护验证
+      return {
+        name,
+        value: getFieldValue(name),
+        zkpAvailable,
+        disclosureMode: zkpAvailable ? 'zkp' : 'plain'  // 默认：支持ZKP的用ZKP，否则明文
+      };
+    });
+
+    const list = document.getElementById('authFieldList');
+    list.innerHTML = fields.map((f, i) => `
+      <div class="field-item">
+        <div class="field-info">
+          <div class="field-name">
+            ${f.name}
+            ${f.zkpAvailable ? '<span class="field-tag-privacy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>隐私保护</span>' : '<span class="field-tag required">必填</span>'}
+          </div>
+          <div class="field-value ${f.name === '身份证号' ? 'masked' : ''}">${f.value}</div>
+        </div>
+        ${f.zkpAvailable ? `
+          <div class="mode-toggle">
+            <button class="${f.disclosureMode === 'plain' ? 'active' : ''}" onclick="setMode(${i}, 'plain')">明文</button>
+            <button class="zkp ${f.disclosureMode === 'zkp' ? 'active' : ''}" onclick="setMode(${i}, 'zkp')">保护</button>
+          </div>
+        ` : `
+          <span class="field-tag required">明文披露</span>
+        `}
+      </div>
+    `).join('');
+
+    window._authFields = fields;
+    updateAuthSummary();
+  }
+
+  function getFieldValue(name) {
+    const map = {
+      '姓名': '祝*文',
+      '证件类型': '居民身份证',
+      '身份证号': '3301**********1234',
+      '是否年满18岁': '是',
+      '出生日期': '1990-08-15'
+    };
+    return map[name] || '—';
+  }
+
+  function setMode(i, mode) {
+    const f = window._authFields[i];
+    f.disclosureMode = mode;
+    // 是否年满18岁：明文模式显示出生日期，保护模式显示"是"
+    if (f.name === '是否年满18岁') {
+      f.value = (mode === 'plain') ? getFieldValue('出生日期') : '是';
+      const item = document.querySelectorAll('#authFieldList .field-item')[i];
+      item.querySelector('.field-value').textContent = f.value;
+    }
+    const buttons = document.querySelectorAll('#authFieldList .field-item')[i].querySelectorAll('.mode-toggle button');
+    buttons[0].classList.toggle('active', mode === 'plain');
+    buttons[1].classList.toggle('active', mode === 'zkp');
+    updateAuthSummary();
+  }
+
+  function updateAuthSummary() {
+    const fields = window._authFields || [];
+    document.getElementById('selectedCount').textContent = `已选 ${fields.length} 项`;
+    document.getElementById('sumCount').textContent = fields.length;
+    const names = fields.map(f => f.name).join(' + ') || '无';
+    document.getElementById('sumFields').textContent = names.length > 22 ? names.slice(0, 22) + '…' : names;
+  }
+
+  function simulateScan() {
+    showToast('识别到场景码');
+    setTimeout(() => { renderMatchList(); goStage(2); }, 600);
+  }
+
+  function startFaceVerify() {
+    goStage(4);
+    runFaceProgress();
+  }
+
+  let faceIv = null;
+  function runFaceProgress() {
+    let p = 0;
+    document.getElementById('faceFill').style.width = '0';
+    document.getElementById('faceProgText').textContent = '0%';
+    document.getElementById('faceTitle').textContent = '正在识别面部';
+    document.getElementById('faceSub').textContent = '请将面部正对屏幕，保持光线充足';
+    faceIv = setInterval(() => {
+      p += 5 + Math.random() * 8;
+      if (p >= 100) {
+        p = 100; clearInterval(faceIv);
+        document.getElementById('faceFill').style.width = '100%';
+        document.getElementById('faceProgText').textContent = '100%';
+        document.getElementById('faceTitle').textContent = '验证通过';
+        document.getElementById('faceSub').innerHTML = '身份确认完成，正在加密发送授权信息…';
+        setTimeout(() => {
+          const now = new Date();
+          const pad = n => String(n).padStart(2, '0');
+          document.getElementById('doneTime').textContent =
+            `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+          goStage(5);
+        }, 900);
+      }
+      document.getElementById('faceFill').style.width = p + '%';
+      document.getElementById('faceProgText').textContent = Math.floor(p) + '%';
+    }, 200);
+  }
+
+  function cancelFace() { if (faceIv) clearInterval(faceIv); goStage(3); }
+
+  function goStage(n) {
+    document.querySelectorAll('.stage').forEach(s => s.classList.remove('active'));
+    document.getElementById('stage' + n).classList.add('active');
+    const sb = document.getElementById('statusBar');
+    sb.style.color = (n === 1 || n === 4) ? '#fff' : 'var(--text-1)';
+  }
+
+  function goHome() { location.href = 'index.html'; }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(t._tid);
+    t._tid = setTimeout(() => t.classList.remove('show'), 1800);
+  }
+</script>
+</body>
+</html>
